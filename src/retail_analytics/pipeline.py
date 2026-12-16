@@ -21,7 +21,15 @@ import pandas as pd
 from . import business, churn, clv
 from .config import load_config
 from .db import build_database, get_engine
-from .features import add_rfm_segments, build_panel, deployment_date, load_macro, load_transactions, snapshot_dates
+from .features import (
+    add_named_segments,
+    add_rfm_segments,
+    build_panel,
+    deployment_date,
+    load_macro,
+    load_transactions,
+    snapshot_dates,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -137,15 +145,17 @@ def score_customers(data: Data, ch: ChurnResult, cv_result: ClvResult) -> pd.Dat
     """Every active customer as of today: churn probability, CLV, segment, EV at risk."""
     d = data.deploy.copy()
     d["churn_probability"] = ch.deploy_model.predict_proba(d[churn.FEATURE_SETS[ch.best_features]])[:, 1]
-    d = add_rfm_segments(d)
+    d = add_named_segments(add_rfm_segments(d))
     keep = ["customer_id", "predicted_clv_12mo", "clv_was_capped", "prob_alive", "expected_purchases_12mo"]
     d = d.merge(cv_result.clv[keep], on="customer_id", how="left", validate="one_to_one")
     if d["predicted_clv_12mo"].isna().any():
         raise ValueError("Some scored customers have no CLV estimate.")
     d = business.add_expected_value(d)
-    cols = ["customer_id", "country", "recency_days", "frequency", "monetary", "segment",
+    b = load_config().business
+    d["move"] = business.assign_moves(d, b["call_now_value_share"], b["nudge_value_share"])
+    cols = ["customer_id", "country", "recency_days", "frequency", "monetary", "segment", "segment_detail",
             "churn_probability", "prob_alive", "expected_purchases_12mo", "predicted_clv_12mo",
-            "clv_was_capped", "expected_value_at_risk"]
+            "clv_was_capped", "expected_value_at_risk", "move"]
     out = d[cols].copy()
     for c in ["monetary", "predicted_clv_12mo", "expected_value_at_risk"]:
         out[c] = out[c].round(2)
@@ -159,7 +169,11 @@ def collect_metrics(data: Data, ch: ChurnResult, cv_result: ClvResult, scores: p
     b = cfg.business
     gains = business.gains_table(ch.test_scores["actual_churned"], ch.test_scores["churn_probability"])
     risk = business.revenue_at_risk(scores, b["risk_threshold"])
-    camp = business.best_campaign(scores, b["retention_cost_per_customer"], b["retention_success_rate"])
+    camp = business.best_campaign(scores, b["retention_cost_per_customer"], b["retention_success_rate"],
+                                  b["gross_margin"])
+    moves = (scores.groupby("move")
+                   .agg(customers=("customer_id", "size"), value_at_risk=("expected_value_at_risk", "sum"))
+                   .reindex(business.MOVES).reset_index().to_dict(orient="records"))
     macro = ch.macro_effect.set_index("model").loc[ch.best_model].to_dict() \
         if ch.best_model in set(ch.macro_effect["model"]) else {}
     return {
@@ -179,7 +193,7 @@ def collect_metrics(data: Data, ch: ChurnResult, cv_result: ClvResult, scores: p
             "test_churn_rate": float(ch.test_scores["actual_churned"].mean()),
             "best_model": ch.best_model,
             "best_features": ch.best_features,
-            "best_params": {k: (v if not isinstance(v, (np.floating, np.integer)) else v.item())
+            "best_params": {k: (v if not isinstance(v, np.floating | np.integer) else v.item())
                             for k, v in ch.best_params.items()},
             "tuned_cv_roc_auc": ch.tuned_cv_auc,
             "test": ch.test_metrics,
@@ -199,6 +213,7 @@ def collect_metrics(data: Data, ch: ChurnResult, cv_result: ClvResult, scores: p
             "revenue_at_risk": risk,
             "risk_threshold": b["risk_threshold"],
             "campaign": camp,
+            "moves": moves,
         },
     }
 
@@ -208,7 +223,7 @@ def _jsonable(o):
         return {k: _jsonable(v) for k, v in o.items()}
     if isinstance(o, list):
         return [_jsonable(v) for v in o]
-    if isinstance(o, (np.floating, np.integer)):
+    if isinstance(o, np.floating | np.integer):
         return o.item()
     if isinstance(o, float):
         return round(o, 6)

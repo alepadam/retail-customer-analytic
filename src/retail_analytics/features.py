@@ -195,3 +195,40 @@ def add_rfm_segments(rfm: pd.DataFrame) -> pd.DataFrame:
     df["rfm_score"] = df["r_score"] + df["f_score"] + df["m_score"]
     df["segment"] = pd.cut(df["rfm_score"], bins=[0, 6, 9, 12, 15], labels=SEGMENT_ORDER[::-1]).astype(str)
     return df
+
+
+# Named RFM segments (finer than the four above), from the recency and frequency scores.
+# Every (r_score, f_score) pair maps to exactly one name.
+NAMED_SEGMENTS = ["Champions", "Loyal customers", "Potential loyalists", "Need attention",
+                  "Can't lose them", "At risk", "Hibernating", "Lost"]
+
+
+def named_segment(r: int, f: int) -> str:
+    """
+    R and F scores (1-5) -> segment name.
+
+      R 5,   F 4-5  Champions            R 3-4, F 4-5  Loyal customers
+      R 4-5, F 1-3  Potential loyalists  R 3,   F 1-3  Need attention
+      R 1-2, F 5    Can't lose them      R 1-2, F 3-4  At risk
+      R 2,   F 1-2  Hibernating          R 1,   F 1-2  Lost
+    """
+    if r == 5 and f >= 4:
+        return "Champions"
+    if r in (3, 4) and f >= 4:
+        return "Loyal customers"
+    if r >= 4:
+        return "Potential loyalists"
+    if r == 3:
+        return "Need attention"
+    if f == 5:
+        return "Can't lose them"
+    if f >= 3:
+        return "At risk"
+    return "Hibernating" if r == 2 else "Lost"
+
+
+def add_named_segments(scored: pd.DataFrame) -> pd.DataFrame:
+    """Add `segment_detail` (named segment) to a frame from add_rfm_segments()."""
+    out = scored.copy()
+    out["segment_detail"] = [named_segment(r, f) for r, f in zip(out["r_score"], out["f_score"], strict=True)]
+    return out

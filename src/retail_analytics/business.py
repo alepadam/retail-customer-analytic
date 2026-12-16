@@ -39,28 +39,53 @@ def revenue_at_risk(scores: pd.DataFrame, threshold: float) -> dict[str, float]:
     }
 
 
-def net_value_curve(ranked: pd.DataFrame, cost: float, success_rate: float) -> pd.DataFrame:
+def net_value_curve(ranked: pd.DataFrame, cost: float, success_rate: float, margin: float = 1.0) -> pd.DataFrame:
     """
     Net expected value of contacting the top-k customers (ranked by expected
-    value at risk), for every k:  success_rate x sum(EV at risk) - cost x k.
+    value at risk), for every k:
+
+        success_rate x gross margin x sum(EV at risk of the top k) - cost x k
+
+    Counting margin, not revenue: keeping a customer earns the profit on their
+    spend, not the whole spend. margin=1.0 gives the revenue view.
     """
     ev = ranked["expected_value_at_risk"].to_numpy()
     k = np.arange(len(ev) + 1)
-    benefit = np.concatenate([[0.0], np.cumsum(ev)]) * success_rate
+    benefit = np.concatenate([[0.0], np.cumsum(ev)]) * success_rate * margin
     return pd.DataFrame({"contacted": k, "net_value": benefit - cost * k})
 
 
-def best_campaign(ranked: pd.DataFrame, cost: float, success_rate: float) -> dict[str, float]:
-    curve = net_value_curve(ranked, cost, success_rate)
+def best_campaign(ranked: pd.DataFrame, cost: float, success_rate: float, margin: float = 1.0) -> dict[str, float]:
+    curve = net_value_curve(ranked, cost, success_rate, margin)
     best = curve.loc[curve["net_value"].idxmax()]
-    return {"cost": cost, "success_rate": success_rate, "contacted": int(best["contacted"]),
+    return {"cost": cost, "success_rate": success_rate, "margin": margin, "contacted": int(best["contacted"]),
             "net_value": float(best["net_value"]),
             "net_value_if_everyone": float(curve["net_value"].iloc[-1])}
 
 
-def sensitivity(ranked: pd.DataFrame, costs, success_rates) -> pd.DataFrame:
+def sensitivity(ranked: pd.DataFrame, costs, success_rates, margin: float = 1.0) -> pd.DataFrame:
     """Best campaign size and net value for every cost x success-rate pair."""
-    return pd.DataFrame([best_campaign(ranked, c, s) for c in costs for s in success_rates])
+    return pd.DataFrame([best_campaign(ranked, c, s, margin) for c in costs for s in success_rates])
+
+
+MOVES = ["Call now", "Nudge", "Leave alone"]
+
+
+def assign_moves(ranked: pd.DataFrame, call_now_share: float, nudge_share: float) -> pd.Series:
+    """
+    Call-list band per customer, from their own expected value at risk.
+
+    Customers are ranked by expected value at risk. "Call now" is the smallest
+    top group that together holds call_now_share of all value at risk; "Nudge"
+    continues until nudge_share; "Leave alone" is the rest. Ranking by each
+    customer's own value at risk, rather than by RFM segment, is deliberate:
+    on this data the segment rule ("Can't lose them" + "At risk") covers only
+    about a fifth of the value at risk.
+    """
+    r = ranked.sort_values("expected_value_at_risk", ascending=False)
+    before = (r["expected_value_at_risk"].cumsum() - r["expected_value_at_risk"]) / r["expected_value_at_risk"].sum()
+    band = np.where(before < call_now_share, "Call now", np.where(before < nudge_share, "Nudge", "Leave alone"))
+    return pd.Series(band, index=r.index).reindex(ranked.index)
 
 
 def segment_summary(scores: pd.DataFrame) -> pd.DataFrame:

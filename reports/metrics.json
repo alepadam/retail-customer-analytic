@@ -197,9 +197,27 @@
     "campaign": {
       "cost": 5.0,
       "success_rate": 0.25,
-      "contacted": 4226,
-      "net_value": 290330.2325,
-      "net_value_if_everyone": 290277.395
-    }
+      "margin": 0.35,
+      "contacted": 4105,
+      "net_value": 88032.976625,
+      "net_value_if_everyone": 87784.58825
+    },
+    "moves": [
+      {
+        "move": "Call now",
+        "customers": 1007,
+        "value_at_risk": 623281.27
+      },
+      {
+        "move": "Nudge",
+        "customers": 1354,
+        "value_at_risk": 373711.3
+      },
+      {
+        "move": "Leave alone",
+        "customers": 1889,
+        "value_at_risk": 249117.01
+      }
+    ]
   }
 }

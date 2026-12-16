@@ -10,7 +10,7 @@ paths:
   sql_dir: sql
   dashboard: dashboard/customer_retention_dashboard.html
   dashboard_template: dashboard/template.html
-  chartjs: dashboard/vendor/chart.umd.min.js
+  fonts_dir: dashboard/vendor/fonts
 
 raw_files:
   online_retail: online_retail_II.xlsx
@@ -46,6 +46,12 @@ clv:
 business:
   retention_cost_per_customer: 5.0     # GBP, e.g. a discount code or outreach email
   retention_success_rate: 0.25          # share of contacted would-be churners actually kept
+  gross_margin: 0.35                    # share of a kept customer's spend that is profit (placeholder)
   risk_threshold: 0.5                   # used for the "revenue at risk" headline only
   sensitivity_costs: [1, 5, 10, 20]
   sensitivity_success_rates: [0.10, 0.25, 0.40]
+  # Call-list bands: customers ranked by expected value at risk (churn probability x 12-month value).
+  # "Call now" = the top customers that together hold this share of all value at risk,
+  # "Nudge" = the next ones up to nudge_value_share, "Leave alone" = the rest.
+  call_now_value_share: 0.5
+  nudge_value_share: 0.8

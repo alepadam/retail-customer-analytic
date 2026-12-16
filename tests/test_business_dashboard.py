@@ -24,17 +24,33 @@ def test_net_value_curve_and_best_campaign():
 
 
 def test_render_dashboard_fills_and_escapes():
-    tpl = "<script>/*__CHARTJS__*/</script><script>const R=/*__RISK_DATA__*/;const T=/*__TEST_DATA__*/;" \
-          "const M=/*__META__*/;</script>"
-    risk = pd.DataFrame([{"customer_id": 1, "segment": "</script><b>", "recency_days": 1, "frequency": 1,
-                          "monetary": 1.0, "churn_probability": 0.5, "predicted_clv_12mo": 2.0,
-                          "clv_was_capped": False, "expected_value_at_risk": 1.0}])
-    test = pd.DataFrame([{"customer_id": 1, "actual_churned": 1, "churn_probability": 0.5}])
-    html = render_dashboard(tpl, "var x='</script>';", risk, test, {"a": 1})
+    tpl = "<style>/*__FONTS__*/</style><script>const DATA = /*__DATA__*/;</script>"
+    data = {"meta": {"note": "</script><b>"}, "risk": [["1", "At risk", 0.5, 2.0, 10]], "test": [[1, 0.5]]}
+    html = render_dashboard(tpl, "@font-face{}", data)
     assert "/*__" not in html
-    assert html.count("</script>") == 2
-    r = json.loads(html.split("const R=")[1].split(";const T=")[0].replace("<\\/", "</"))
-    assert r[0]["customer_id"] == "1"
+    assert html.count("</script>") == 1
+    payload = html.split("const DATA = ")[1].rsplit(";</script>", 1)[0].replace("<\\/", "</")
+    assert json.loads(payload)["risk"][0][0] == "1"
+
+
+def test_net_value_counts_margin_not_revenue():
+    ranked = add_expected_value(pd.DataFrame({"churn_probability": [0.5], "predicted_clv_12mo": [100.0]}))
+    assert net_value_curve(ranked, cost=5, success_rate=0.5, margin=0.4)["net_value"].tolist() == pytest.approx([0, 5])
+
+
+def test_moves_split_value_at_risk_by_cumulative_share():
+    from retail_analytics.business import assign_moves
+
+    scores = pd.DataFrame({"churn_probability": [1.0] * 4, "predicted_clv_12mo": [50.0, 30.0, 15.0, 5.0]})
+    moves = assign_moves(add_expected_value(scores), 0.5, 0.8)
+    assert moves.tolist() == ["Call now", "Nudge", "Leave alone", "Leave alone"]
+
+
+def test_every_score_pair_gets_one_named_segment():
+    from retail_analytics.features import NAMED_SEGMENTS, named_segment
+
+    names = {named_segment(r, f) for r in range(1, 6) for f in range(1, 6)}
+    assert names == set(NAMED_SEGMENTS)
 
 
 def test_one_time_buyers_get_their_own_spend_not_a_negative_population_mean():

@@ -1,728 +1,637 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Customer Retention &amp; Revenue Risk Dashboard</title>
-<script>/*__CHARTJS__*/</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linger — retention briefing</title>
+<meta name="description" content="Linger: customer retention briefing for an online retailer — value at risk, who to call first, campaign payoff and model check.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3Erect%7Bstroke:%230b0b0c%7D@media(prefers-color-scheme:dark)%7Brect%7Bstroke:%23f2f2f2%7D%7D%3C/style%3E%3Crect x='1.25' y='1.25' width='13.5' height='13.5' fill='none' stroke-width='2.5'/%3E%3Crect x='1.25' y='7.75' width='7' height='7' fill='%23b8f5d0' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
-:root {
-  --bg-primary: #f8f9fa;
-  --bg-card: #ffffff;
-  --bg-header: #1a1a2e;
-  --text-primary: #212529;
-  --text-secondary: #6c757d;
-  --text-on-dark: #ffffff;
-  --color-1: #4C72B0;
-  --color-2: #DD8452;
-  --color-3: #55A868;
-  --color-4: #C44E52;
-  --positive: #28a745;
-  --negative: #dc3545;
-  --neutral: #6c757d;
-  --gap: 16px;
-  --radius: 8px;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  line-height: 1.5;
-}
-.dashboard-container { max-width: 1400px; margin: 0 auto; padding: var(--gap); }
-.dashboard-header {
-  background: var(--bg-header);
-  color: var(--text-on-dark);
-  padding: 20px 24px;
-  border-radius: var(--radius);
-  margin-bottom: var(--gap);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.dashboard-header h1 { font-size: 20px; font-weight: 600; }
-.dashboard-header p { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 4px; }
-.filters { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.filter-group { display: flex; align-items: center; gap: 6px; }
-.filter-group label { font-size: 12px; color: rgba(255,255,255,0.7); white-space: nowrap; }
-.filter-group select {
-  padding: 6px 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
-  background: rgba(255,255,255,0.1); color: var(--text-on-dark); font-size: 13px;
-}
-.filter-group select option { background: var(--bg-header); color: var(--text-on-dark); }
-.filter-group input[type="range"] { width: 120px; }
-.filter-value { font-size: 12px; font-weight: 600; min-width: 36px; display: inline-block; }
+/*__FONTS__*/
+/* Monochrome + one mint colour field. 4px grid, 4.5:1 contrast, 2px focus ring, tabular numbers, no animation. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0c);--ink:light-dark(#0b0b0c,#f2f2f2);--mute:light-dark(#575b62,#a6aab0);--line:light-dark(#e4e5e7,#26272a);--soft:light-dark(#f4f5f6,#151618);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#101a14);--fink:light-dark(#0b0b0c,#b8f5d0);--hi:light-dark(#0b0b0c,#b8f5d0);--lo:light-dark(#cdd0d4,#3a3c40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+p{text-wrap:pretty;margin:0}
+.n{font-variant-numeric:tabular-nums}
+b,strong{font-weight:600}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+.note{font-size:13px;color:var(--mute)}
+.more{display:inline-block;margin-top:24px;color:var(--ink);font-weight:600;text-underline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
 
-.data-banner {
-  background: #fff3cd; border: 1px solid #ffe69c; border-radius: var(--radius);
-  padding: 10px 16px; margin-bottom: var(--gap); font-size: 13px; color: #664d03;
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-}
-.data-banner strong { font-weight: 600; }
-.upload-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.upload-controls label {
-  background: var(--color-1); color: white; padding: 6px 12px; border-radius: 4px;
-  font-size: 12px; cursor: pointer; white-space: nowrap;
-}
-.upload-controls input[type="file"] { display: none; }
-.upload-controls button {
-  background: var(--neutral); color: white; padding: 6px 12px; border: none; border-radius: 4px;
-  font-size: 12px; cursor: pointer;
-}
-#upload-status { font-size: 12px; color: var(--text-secondary); }
+/* Nav */
+.nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:12px;font:700 18px "Space Grotesk",sans-serif;white-space:nowrap;color:var(--ink);text-decoration:none}
+.brand .mark{width:24px;height:24px;flex:none}
+.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.links a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;font-weight:500;padding:20px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.links a:hover{color:var(--ink)}
+.links a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+.navr{display:flex;align-items:center;gap:16px;white-space:nowrap}
+.btn{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink)}
+#theme{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:640px){.nav .wrap{flex-wrap:wrap;height:auto;padding-top:8px;gap:0 12px}.brand{flex:1}.links{order:3;flex-basis:100%;margin:0 -12px}.links a{padding:12px}.navr{gap:8px}.navr .btn{min-height:40px;padding:0 12px}.tl{display:none}}
 
-.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
-.kpi-card { background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-.kpi-label { font-size: 13px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-.kpi-value { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
-.kpi-sub { font-size: 13px; color: var(--text-secondary); }
-.kpi-sub.positive { color: var(--positive); }
-.kpi-sub.negative { color: var(--negative); }
+/* Banner for loaded data */
+.banner{background:var(--soft);border-bottom:1px solid var(--line);font-size:14px}
+.banner .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
 
-.chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
-.chart-container { background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-.chart-container h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
-.chart-container .chart-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
-.chart-container canvas { max-height: 300px; }
-.chart-controls { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
-.chart-controls .filter-group label { color: var(--text-secondary); }
-.chart-controls .filter-value { color: var(--text-primary); }
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.field{background:var(--field);color:var(--fink);padding:48px 48px 48px max(24px,calc((100vw - 1240px)/2 + 24px))}
+.field h1{font-size:clamp(32px,4vw,48px)}
+.big{font:700 clamp(56px,8vw,104px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-2px;margin:32px 0 8px}
+.field .lead{font-size:17px;max-width:30em}
+.chg{display:inline-block;margin-top:16px;font-size:14px;font-weight:600;border:2px solid var(--fink);padding:4px 8px}
+.pic{padding:48px max(24px,calc((100vw - 1240px)/2 + 24px)) 48px 48px;display:flex;flex-direction:column;gap:24px}
+.pic h2{font-size:24px}
+.waffle{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;max-width:520px}
+.waffle i{aspect-ratio:1;background:var(--lo)}
+.waffle i.on{background:var(--hi)}
+.key{display:flex;gap:24px;flex-wrap:wrap;font-size:14px}
+.key span{display:flex;align-items:center;gap:8px}
+.key b{width:12px;height:12px;display:inline-block}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line);padding-top:24px}
+.figs .v{font:700 24px/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.figs .l{font-size:13px;color:var(--mute);margin-top:4px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.field,.pic{padding:32px 24px}}
+@media(max-width:480px){.figs{grid-template-columns:1fr 1fr}}
 
-.table-section { background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow-x: auto; margin-bottom: var(--gap); }
-.table-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.table-section .chart-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.data-table thead th {
-  text-align: left; padding: 10px 12px; border-bottom: 2px solid #dee2e6; color: var(--text-secondary);
-  font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
-  user-select: none; cursor: pointer;
-}
-.data-table thead th:hover { color: var(--text-primary); background: #f8f9fa; }
-.data-table tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
-.data-table tbody tr:hover { background: #f8f9fa; }
-.data-table tbody tr:last-child td { border-bottom: none; }
-.segment-badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-.segment-Champions { background: #d4edda; color: #155724; }
-.segment-Loyal { background: #cce5ff; color: #004085; }
-.segment-At-Risk { background: #fff3cd; color: #664d03; }
-.segment-Lost { background: #f8d7da; color: #721c24; }
+/* Sections */
+.sec{padding:64px 0;border-bottom:1px solid var(--line)}
+.sec h2,.vh{font-size:clamp(28px,3.2vw,40px);max-width:20em}
+.sec .dek{color:var(--mute);margin-top:12px;max-width:44em;font-size:17px}
+.pairs{margin-top:40px;display:grid;gap:16px}
+.pr{display:grid;grid-template-columns:160px minmax(0,1fr) 220px;gap:16px;align-items:center}
+.pr .nm{font-weight:500}
+.pr .bars{display:grid;gap:4px}
+.pr .b{height:16px;background:var(--hi)}
+.pr .c{height:8px;background:var(--lo)}
+.pr .val{text-align:right;font-size:14px;white-space:nowrap}
+.pr .val small{display:block;color:var(--mute);font-size:13px;white-space:normal}
+.pr.dim .b{background:var(--lo)}
+.pr.dim .nm{color:var(--mute)}
+.legend2{display:flex;gap:24px;margin-top:24px;font-size:14px;flex-wrap:wrap}
+.legend2 span{display:flex;gap:8px;align-items:center}
+@media(max-width:600px){.pr{grid-template-columns:minmax(0,1fr) 150px}.pr .bars{grid-column:1/-1;grid-row:2}}
 
-.action-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-.action-table th, .action-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
-.action-table th { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; }
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:48px;margin-top:40px;align-items:start}
+.gains{width:100%;height:320px;display:block}
+.gains.tall{height:380px}
+.gains text{font-variant-numeric:tabular-nums}
+.stats{display:grid;gap:24px}
+.stat .v{font:700 40px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--mute);font-size:14px;margin-top:8px}
+@media(max-width:800px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat .v{font-size:24px}}
 
-.dashboard-footer {
-  text-align: center; font-size: 12px; color: var(--text-secondary); padding: 16px;
-}
-.dashboard-footer .caveat { max-width: 700px; margin: 8px auto 0; line-height: 1.6; }
+.plays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:40px;border:2px solid var(--ink)}
+.play{padding:24px;border-right:1px solid var(--line)}
+.play:last-child{border-right:0}
+.play.now{background:var(--field);color:var(--fink)}
+.play h3{font-size:24px}
+.play .who{font-size:14px;margin-top:8px;opacity:.85}
+.play p{margin-top:12px;font-size:16px}
+.sub{font-size:24px;margin-top:48px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);padding:12px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer}
+th button[aria-sort]{color:var(--ink)}
+.sa{margin-left:4px;opacity:.45}th button[aria-sort] .sa{opacity:1}
+td{padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.r{text-align:right}
+.pbar{display:inline-block;width:64px;height:8px;background:var(--lo);vertical-align:middle;margin-right:8px}
+.pbar i{display:block;height:100%;background:var(--hi)}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border:1px solid var(--ink)}
+.tag.now{background:var(--mint);color:#0b0b0c;border-color:#0b0b0c}
+@media(max-width:800px){.plays{grid-template-columns:1fr}.play{border-right:0;border-bottom:1px solid var(--line)}}
 
-@media (max-width: 768px) {
-  .dashboard-header { flex-direction: column; align-items: flex-start; }
-  .kpi-row { grid-template-columns: repeat(2, 1fr); }
-  .chart-row { grid-template-columns: 1fr; }
-}
-@media print {
-  body { background: white; }
-  .filters, .upload-controls { display: none; }
-  .chart-container { break-inside: avoid; }
-  .kpi-card { border: 1px solid #dee2e6; box-shadow: none; }
-}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:48px;margin-top:40px}
+.ctl{display:grid;gap:24px;align-content:start}
+.ctl label{display:grid;gap:8px;font-weight:500}
+.ctl label span{display:flex;justify-content:space-between;font-size:16px}
+.ctl output{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;max-width:100%;margin:0;height:44px;accent-color:var(--hi)}
+.flow{display:grid;gap:16px}
+.fr{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:16px;align-items:center}
+.fr .t{height:32px;background:var(--soft)}
+.fr .t i{display:block;height:100%;background:var(--lo)}
+.fr.win .t i{background:var(--hi)}
+.fr .val{text-align:right;font:700 24px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.verdict{margin-top:24px;padding:24px;background:var(--field);color:var(--fink);font:700 24px/1.2 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.range{margin-top:12px}
+@media(max-width:800px){.pay{grid-template-columns:1fr}}
+@media(max-width:480px){.fr{grid-template-columns:minmax(0,1fr) 100px}.fr .t{grid-column:1/-1;grid-row:2}}
+
+.defs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin:40px 0 0}
+.defs div{padding:20px 0;border-top:1px solid var(--line)}
+.defs dt{font-weight:600}
+.defs dd{margin:8px 0 0;color:var(--mute)}
+.defs .warn{grid-column:1/-1;background:var(--field);color:var(--fink);padding:24px;border:0;margin-top:24px}
+.defs .warn dd{color:inherit}
+@media(max-width:700px){.defs{grid-template-columns:1fr}}
+
+.crumb{font-size:14px;color:var(--mute);text-decoration:none;display:inline-block;margin-bottom:16px}
+.crumb:hover{color:var(--ink)}
+.tools{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-top:32px}
+.search{display:grid;gap:8px;font-weight:500;font-size:14px;flex:1;max-width:360px}
+.search input{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+.seg{display:flex;border:2px solid var(--ink);border-radius:4px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 16px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.count{margin-top:16px}
+details{border:1px solid var(--line);padding:16px 24px;margin-top:40px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.row{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.file{font:14px Inter,sans-serif}
+
+.lt{max-width:640px}
+.card{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:24px}
+.card .v{font:700 24px/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.card .l{color:var(--mute);font-size:14px;margin-top:8px}
+.checks{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px;max-width:48em}
+.checks li{padding-left:32px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border:2px solid var(--ink)}
+.checks li.ok::before{background:var(--mint);border-color:#0b0b0c}
+.checks li.ok::after{content:"";position:absolute;left:5px;top:7px;width:5px;height:9px;border:solid #0b0b0c;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@media(max-width:700px){.card{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<div class="dashboard-container">
 
-  <header class="dashboard-header">
-    <div>
-      <h1>Customer Retention &amp; Revenue Risk Dashboard</h1>
-      <p id="header-sub">Point-in-time snapshot &mdash; based on churn and CLV predictions from the modeling pipeline</p>
-    </div>
-    <div class="filters">
-      <div class="filter-group">
-        <label for="filter-segment">Segment</label>
-        <select id="filter-segment"></select>
-      </div>
-      <div class="filter-group">
-        <label for="filter-threshold">Churn risk threshold</label>
-        <input type="range" id="filter-threshold" min="0" max="1" step="0.01" value="0.5">
-        <span class="filter-value" id="filter-threshold-value" style="color:white">0.50</span>
-      </div>
-    </div>
-  </header>
-
-  <div class="data-banner" id="data-banner">
-    <span><strong>Data source:</strong> <span id="data-source-label">Bundled snapshot</span></span>
-    <div class="upload-controls">
-      <label>Upload customer_risk_scores.csv<input type="file" id="upload-risk" accept=".csv"></label>
-      <label>Upload test_set_scores.csv<input type="file" id="upload-test" accept=".csv"></label>
-      <button id="reset-data">Reset to bundled data</button>
-      <span id="upload-status"></span>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#summary"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="22" height="22"/><rect x="1" y="8" width="15" height="15"/><rect x="1" y="15" width="8" height="8" fill="#b8f5d0"/></g></svg>Linger</a>
+    <nav class="links" aria-label="Views">
+      <a href="#summary" data-v="overview">Overview</a>
+      <a href="#call-list" data-v="list">Call list</a>
+      <a href="#model-check" data-v="model">Model check</a>
+      <a href="#defs" data-v="defs">Definitions</a>
+    </nav>
+    <div class="navr">
+      <button class="btn ghost" id="theme" aria-label="Switch colour theme"><span id="ti" aria-hidden="true"></span><span class="tl" id="tt"></span></button>
+      <button class="btn" id="copy">Copy call list</button>
     </div>
   </div>
+</header>
 
-  <section class="kpi-row">
-    <div class="kpi-card">
-      <div class="kpi-label">Total Customers</div>
-      <div class="kpi-value" id="kpi-total-customers">&mdash;</div>
-      <div class="kpi-sub" id="kpi-total-customers-sub">&nbsp;</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Total Predicted 12-Mo Value</div>
-      <div class="kpi-value" id="kpi-total-clv">&mdash;</div>
-      <div class="kpi-sub" id="kpi-total-clv-sub">&nbsp;</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Revenue at Risk</div>
-      <div class="kpi-value" id="kpi-at-risk-clv">&mdash;</div>
-      <div class="kpi-sub" id="kpi-at-risk-clv-sub">&nbsp;</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Model Lift (Top 10% Risk)</div>
-      <div class="kpi-value" id="kpi-lift">&mdash;</div>
-      <div class="kpi-sub" id="kpi-lift-sub">vs. ~10% for random targeting</div>
-    </div>
-  </section>
-
-  <section class="chart-row">
-    <div class="chart-container">
-      <h3>Revenue at Risk</h3>
-      <div class="chart-sub">Predicted 12-month value: retained vs. at-risk customers, at the selected threshold</div>
-      <canvas id="chart-revenue-risk"></canvas>
-    </div>
-    <div class="chart-container">
-      <h3>Predicted Value by Segment</h3>
-      <div class="chart-sub">All customers, regardless of segment filter above</div>
-      <canvas id="chart-segment"></canvas>
-    </div>
-    <div class="chart-container">
-      <h3>Model Validation &mdash; Gains Chart</h3>
-      <div class="chart-sub" id="gains-sub">Out-of-time test data only. Shows churners actually captured vs. random targeting.</div>
-      <canvas id="chart-gains"></canvas>
-    </div>
-    <div class="chart-container">
-      <h3>Retention Campaign &mdash; Net Value Simulation</h3>
-      <div class="chart-sub">Adjust assumptions to see how the recommended contact list size changes</div>
-      <div class="chart-controls">
-        <div class="filter-group">
-          <label for="cost-slider">Cost per contact</label>
-          <input type="range" id="cost-slider" min="0" max="50" step="1" value="5">
-          <span class="filter-value" id="cost-value">&pound;5</span>
-        </div>
-        <div class="filter-group">
-          <label for="success-slider">Offer success rate</label>
-          <input type="range" id="success-slider" min="0" max="1" step="0.05" value="0.25">
-          <span class="filter-value" id="success-value">25%</span>
-        </div>
-      </div>
-      <canvas id="chart-costbenefit"></canvas>
-      <div id="costbenefit-summary" style="font-size:13px; color:var(--text-secondary); margin-top:8px;"></div>
-    </div>
-  </section>
-
-  <section class="table-section">
-    <h3>Segment &rarr; Recommended Action</h3>
-    <table class="action-table">
-      <thead><tr><th>Segment</th><th>Customers</th><th>Predicted Value</th><th>Recommended Action</th></tr></thead>
-      <tbody id="action-table-body"></tbody>
-    </table>
-  </section>
-
-  <section class="table-section">
-    <h3>Top Targeting List</h3>
-    <div class="chart-sub">Ranked by expected value at risk (churn probability &times; predicted CLV) &mdash; respects the segment filter above. Click a column to sort.</div>
-    <div id="targeting-table-container"></div>
-  </section>
-
-  <footer class="dashboard-footer">
-    <div id="footer-source">Generated from customer_risk_scores.csv and test_set_scores.csv &mdash; a point-in-time snapshot, not a live feed.</div>
-    <div class="caveat" id="footer-caveat"></div>
-  </footer>
-
+<div class="banner" id="banner" hidden>
+  <div class="wrap"><span id="bannerText"></span><button class="btn ghost" id="reset">Back to the published scores</button></div>
 </div>
 
+<main id="v-overview">
+
+<section class="hero" id="summary">
+  <div class="field">
+    <h1 id="heroH"></h1>
+    <div class="big n" id="heroBig"></div>
+    <p class="lead" id="heroLead"></p>
+    <span class="chg n" id="heroChip"></span>
+  </div>
+  <div class="pic">
+    <h2 id="waffleH"></h2>
+    <div class="waffle" id="waffle" role="img"></div>
+    <div class="key"><span><b style="background:var(--hi)"></b><span id="keyOn"></span></span><span><b style="background:var(--lo)"></b><span id="keyOff"></span></span></div>
+    <div class="figs n">
+      <div><div class="v" id="figN"></div><div class="l" id="figNl"></div></div>
+      <div><div class="v" id="figL"></div><div class="l" id="figLl"></div></div>
+      <div><div class="v" id="heroNet"></div><div class="l" id="heroNetL"></div></div>
+    </div>
+    <p class="note" id="heroNote"></p>
+  </div>
+</section>
+
+<section class="sec" id="where">
+  <div class="wrap">
+    <h2 id="pairsH"></h2>
+    <p class="dek" id="pairsDek"></p>
+    <div class="legend2"><span><b style="width:24px;height:12px;background:var(--hi);display:inline-block"></b>Share of £ at risk</span><span><b style="width:24px;height:6px;background:var(--lo);display:inline-block"></b>Share of customers</span></div>
+    <div class="pairs n" id="pairs"></div>
+  </div>
+</section>
+
+<section class="sec" id="model">
+  <div class="wrap">
+    <h2 data-m="head"></h2>
+    <p class="dek" data-m="dek"></p>
+    <div class="two">
+      <svg class="gains" role="img" aria-label="Cumulative gains: share of churners reached against share of customers contacted"></svg>
+      <div class="stats n">
+        <div class="stat"><div class="v" data-m="lift"></div><div class="l">Lift at the top 10% cut-off</div></div>
+        <div class="stat"><div class="v" data-m="auc"></div><div class="l">ROC-AUC on the test set</div></div>
+        <div class="stat"><div class="v" data-m="n"></div><div class="l">Test customers</div></div>
+      </div>
+    </div>
+    <a class="more" href="#model-check">Full model check: lift by cut-off, precision, recall, calibration →</a>
+  </div>
+</section>
+
+<section class="sec" id="calls">
+  <div class="wrap">
+    <h2 id="callsH"></h2>
+    <p class="dek">Three moves cover every customer. Customers are ranked by their own £ at risk — churn chance × predicted 12-month value — so money goes where a customer is both likely to leave and worth keeping.</p>
+    <div class="plays">
+      <div class="play now"><h3>Call now</h3><div class="who n" id="whoNow"></div><p>Account-manager call for the biggest accounts, then a 10% win-back voucher on their last-bought category, valid 14 days.</p></div>
+      <div class="play"><h3>Nudge</h3><div class="who n" id="whoNudge"></div><p>Email with new-in products and early access. Keep discounts small — most of them are still buying.</p></div>
+      <div class="play"><h3>Leave alone</h3><div class="who n" id="whoLeave"></div><p>Newsletter only. Each has little value at risk, so campaign money goes to the two groups above first.</p></div>
+    </div>
+    <h3 class="sub">Top 5 by £ at risk</h3>
+    <div class="scroll">
+      <table class="n" id="prev">
+        <thead><tr><th>Customer</th><th>Segment</th><th>Churn chance</th><th class="r">12-mo value</th><th class="r">£ at risk</th><th>Move</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <a class="more" href="#call-list" id="moreList"></a>
+  </div>
+</section>
+
+<section class="sec" id="payoff">
+  <div class="wrap">
+    <h2 id="payH"></h2>
+    <p class="dek">Contacts are picked top-down by £ at risk. A kept customer earns you the margin on their spend, not the whole spend. Cost, success rate and margin are assumptions — set them to your own campaign figures.</p>
+    <div class="pay">
+      <div class="ctl">
+        <label for="k"><span>Customers contacted <output id="ko"></output></span><input id="k" type="range" step="1"></label>
+        <label for="c"><span>Cost per contact <output id="co"></output></span><input id="c" type="range" min="1" max="40" step="1"></label>
+        <label for="s"><span>Churners we manage to keep <output id="so"></output></span><input id="s" type="range" min="5" max="50" step="5"></label>
+        <label for="g"><span>Gross margin on their spend <output id="go"></output></span><input id="g" type="range" min="10" max="60" step="5"></label>
+        <button class="btn ghost" id="best" type="button">Set contacts to the best size</button>
+      </div>
+      <div>
+        <div class="flow n" id="flow"></div>
+        <div class="verdict" id="verdict"></div>
+        <p class="note range n" id="range"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="defs">
+  <div class="wrap">
+    <h2>How these numbers are defined</h2>
+    <dl class="defs">
+      <div><dt>£ at risk</dt><dd>For each customer: churn chance × predicted 12-month value (BG/NBD + Gamma-Gamma, discounted 1% a month). Summed, it is an expected loss, not a forecast that every at-risk customer leaves.</dd></div>
+      <div><dt>Churn</dt><dd id="defChurn"></dd></div>
+      <div><dt>Call now · Nudge · Leave alone</dt><dd id="defMoves"></dd></div>
+      <div><dt>Segments</dt><dd>Recency and frequency scores (1–5, quintiles among scored customers). Champions R5 F4–5 · Loyal customers R3–4 F4–5 · Potential loyalists R4–5 F1–3 · Need attention R3 F1–3 · Can't lose them R1–2 F5 · At risk R1–2 F3–4 · Hibernating R2 F1–2 · Lost R1 F1–2. Context only — the moves come from £ at risk.</dd></div>
+      <div><dt>Likely to churn</dt><dd id="defLikely"></dd></div>
+      <div><dt>Lift at k%</dt><dd>Share of all churners caught in the top k% of scores, divided by k%. Always quote it with its cut-off.</dd></div>
+      <div><dt>Net margin payoff</dt><dd>Success rate × gross margin × £ at risk of the customers contacted, minus cost per contact × customers contacted.</dd></div>
+      <div><dt>Who is scored</dt><dd id="defScope"></dd></div>
+      <div class="warn"><dt>Prediction is not impact</dt><dd>The model says who is likely to leave, not who a campaign will change. To measure the real effect, hold back a random group of selected customers who get no contact, and compare how many of each group stay.</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<main id="v-list" hidden>
+  <section class="sec">
+    <div class="wrap">
+      <a class="crumb" href="#summary">← Overview</a>
+      <h1 class="vh" id="listH">Call list</h1>
+      <p class="dek">Every scored customer, highest £ at risk first. Search, filter by move, sort any column, then copy or download the list for your CRM or email tool.</p>
+      <div class="tools">
+        <label class="search" for="q">Search customer ID or segment<input id="q" type="search" autocomplete="off"></label>
+        <div class="seg" role="group" aria-label="Filter by move">
+          <button aria-pressed="true" data-f="all">All</button>
+          <button aria-pressed="false" data-f="Call now">Call now</button>
+          <button aria-pressed="false" data-f="Nudge">Nudge</button>
+          <button aria-pressed="false" data-f="Leave alone">Leave alone</button>
+        </div>
+      </div>
+      <p class="note count n" id="count" role="status"></p>
+      <div class="scroll">
+        <table class="n" id="tl">
+          <thead><tr>
+            <th><button data-k="id">Customer</button></th>
+            <th><button data-k="seg">Segment</button></th>
+            <th><button data-k="p">Churn chance</button></th>
+            <th class="r"><button data-k="clv">12-mo value</button></th>
+            <th class="r"><button data-k="risk">£ at risk</button></th>
+            <th class="r"><button data-k="days">Days since order</button></th>
+            <th>Move</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="row"><button class="btn ghost" id="showMore" hidden>Show 200 more</button><button class="btn ghost" id="download">Download CSV</button></div>
+      <details>
+        <summary>Use newer scores</summary>
+        <p class="note" style="margin-top:8px">Load a <code>customer_risk_scores.csv</code> exported by the pipeline (needs customer_id, churn_probability, predicted_clv_12mo, recency_days; segment_detail is optional). It replaces the call list and the overview until you go back to the published scores.</p>
+        <div class="row"><input class="file" id="upRisk" type="file" accept=".csv,text/csv"><span class="note" id="msg" role="status"></span></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<main id="v-model" hidden>
+  <section class="sec">
+    <div class="wrap">
+      <a class="crumb" href="#summary">← Overview</a>
+      <h1 class="vh" data-m="head"></h1>
+      <p class="dek" data-m="dek"></p>
+      <div class="two">
+        <svg class="gains tall" role="img" aria-label="Cumulative gains: share of churners reached against share of customers contacted"></svg>
+        <div class="stats n">
+          <div class="stat"><div class="v" data-m="lift"></div><div class="l">Lift at the top 10% cut-off</div></div>
+          <div class="stat"><div class="v" data-m="auc"></div><div class="l">ROC-AUC on the test set</div></div>
+          <div class="stat"><div class="v" data-m="n"></div><div class="l">Test customers</div></div>
+        </div>
+      </div>
+      <h2 class="sub">Lift by cut-off</h2>
+      <div class="scroll lt">
+        <table class="n" id="liftT">
+          <thead><tr><th>Contact the top</th><th class="r">Churners caught</th><th class="r">Random calling</th><th class="r">Lift</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h2 class="sub">Model card at the 0.5 threshold</h2>
+      <div class="card n">
+        <div><div class="v" id="mP"></div><div class="l">Precision: of those flagged, share who churned</div></div>
+        <div><div class="v" id="mR"></div><div class="l">Recall: of churners, share flagged</div></div>
+        <div><div class="v" id="mF"></div><div class="l">F1: balance of the two</div></div>
+        <div><div class="v" id="mB"></div><div class="l">Brier score (calibration, lower is better)</div></div>
+      </div>
+      <p class="note" id="mNote" style="margin-top:12px"></p>
+      <h2 class="sub">Calibration: predicted vs actual churn</h2>
+      <div class="scroll lt">
+        <table class="n" id="calT">
+          <thead><tr><th>Risk group (tenths)</th><th class="r">Customers</th><th class="r">Predicted churn</th><th class="r">Actual churn</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h2 class="sub">Before trusting the scores</h2>
+      <ul class="checks">
+        <li class="ok">Train and test are split by time: the model is tested on a later date than anything it learned from.</li>
+        <li class="ok" id="calCheck"></li>
+        <li class="ok">Macro features (UK inflation, GBP/USD) were tested and left out: they did not improve the ranking.</li>
+        <li>Campaign impact still needs a control group that gets no contact — the model alone can't show it.</li>
+      </ul>
+      <details>
+        <summary>Use newer test results</summary>
+        <p class="note" style="margin-top:8px">Load a <code>test_set_scores.csv</code> exported by the pipeline (needs actual_churned and churn_probability). It redraws the gains charts and recomputes every number on this page.</p>
+        <div class="row"><input class="file" id="upTest" type="file" accept=".csv,text/csv"><span class="note" id="tmsg" role="status"></span></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap note" style="padding:32px 24px 48px" id="foot"></footer>
+
 <script>
-const BUNDLED_RISK_DATA = /*__RISK_DATA__*/;
-const BUNDLED_TEST_DATA = /*__TEST_DATA__*/;
-const BUNDLED_META = /*__META__*/;
+const DATA = /*__DATA__*/;
+</script>
+<script>
+{
+const M = DATA.meta;
+const gbp = n => "£" + Math.round(n).toLocaleString("en-GB");
+const sg = v => (v < 0 ? "−" : "") + gbp(Math.abs(v));
+const pct = (v, d = 1) => (v * 100).toFixed(d) + "%";
+const int = n => Math.round(n).toLocaleString("en-GB");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const setM = (k, v) => $$(`[data-m="${k}"]`).forEach(e => e.textContent = v);
+const fmtDate = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
 
-// ============================================================
-// Pure calculation functions (unit-tested against real data before embedding)
-// ============================================================
-function parseCSVLine(line) {
-  // RFC 4180-style: commas inside double quotes are part of the value; "" is a literal quote.
-  const cells = [];
-  let cur = "", inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuotes) {
-      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-      else if (ch === '"') { inQuotes = false; }
-      else { cur += ch; }
-    } else if (ch === '"') { inQuotes = true; }
-    else if (ch === ",") { cells.push(cur); cur = ""; }
-    else { cur += ch; }
-  }
-  cells.push(cur);
-  return cells;
+/* ---------- data ---------- */
+const fromRisk = a => ({id: String(a[0]), seg: a[1], p: +a[2], clv: +a[3], days: +a[4]});
+const fromTest = a => ({y: +a[0], p: +a[1]});
+let rows = DATA.risk.map(fromRisk), test = DATA.test.map(fromTest), source = "published";
+
+/* Rank by £ at risk and assign moves: Call now = smallest top group holding
+   call_now_share of all £ at risk, Nudge up to nudge_share, Leave alone = the rest.
+   Same rule as retail_analytics.business.assign_moves. */
+function prep() {
+  rows.forEach(r => r.risk = r.p * r.clv);
+  rows.sort((a, b) => b.risk - a.risk);
+  const tot = rows.reduce((a, r) => a + r.risk, 0) || 1;
+  let before = 0;
+  rows.forEach(r => {
+    const share = before / tot;
+    r.mv = share < M.call_now_share ? "Call now" : share < M.nudge_share ? "Nudge" : "Leave alone";
+    before += r.risk;
+  });
 }
 
+/* ---------- overview ---------- */
+function moveStats() {
+  const o = {"Call now": {n: 0, r: 0}, "Nudge": {n: 0, r: 0}, "Leave alone": {n: 0, r: 0}};
+  rows.forEach(r => { o[r.mv].n++; o[r.mv].r += r.risk; });
+  return o;
+}
+function renderHero() {
+  const tot = rows.reduce((a, r) => a + r.risk, 0), ms = moveStats(), now = ms["Call now"];
+  const shareR = tot ? now.r / tot : 0, shareN = now.n / rows.length;
+  $("#heroH").textContent = `${pct(shareR, 0) === "50%" ? "Half" : pct(shareR, 0)} of next year's at-risk value sits with ${int(now.n)} customers.`;
+  $("#heroBig").textContent = gbp(tot);
+  $("#heroLead").textContent = `of predicted 12-month value is at risk if nothing changes. Just ${pct(shareN)} of customers hold ${pct(shareR)} of it — call them first.`;
+  $("#heroChip").textContent = source === "published" ? `Scored ${fmtDate(M.scoring_date)} · data to ${fmtDate(M.data_end)}` : "Scores from your file";
+  const sq = Math.round(shareR * 100);
+  $("#waffleH").textContent = `Every square is 1% of the ${gbp(tot)} at risk`;
+  $("#waffle").innerHTML = Array.from({length: 100}, (_, i) => `<i class="${i < sq ? "on" : ""}"></i>`).join("");
+  $("#waffle").setAttribute("aria-label", `${sq} of 100 squares belong to the ${int(now.n)} Call-now customers`);
+  $("#keyOn").textContent = `Call now (${int(now.n)} customers)`;
+  $("#keyOff").textContent = `Other ${int(rows.length - now.n)} customers`;
+  const likely = rows.filter(r => r.p >= 0.5).length;
+  $("#figN").textContent = int(rows.length);
+  $("#figNl").textContent = `Customers scored (bought in the last ${M.active_lookback_days} days)`;
+  $("#figL").textContent = int(likely);
+  $("#figLl").textContent = `Likely to churn (p ≥ 0.5), ${pct(likely / rows.length)} of base`;
+  $("#heroNetL").textContent = "Net margin payoff, Call-now list at the default assumptions";
+  $("#heroNote").innerHTML = source === "published"
+    ? `Online Retail II · ${esc(M.model)} on ${esc(M.features)} · out-of-time ROC-AUC ${M.test_roc_auc.toFixed(3)}. The ${int(now.n)} Call-now customers and the ${int(likely)} likely churners are different groups: <a href="#defs">see definitions</a>.`
+    : `Scores loaded from your file. <a href="#defs">See definitions</a>.`;
+}
+function renderPairs() {
+  const tot = rows.reduce((a, r) => a + r.risk, 0) || 1, by = {};
+  rows.forEach(r => { const k = r.seg || "Unsegmented"; (by[k] = by[k] || {cnt: 0, r: 0, now: 0}); by[k].cnt++; by[k].r += r.risk; if (r.mv === "Call now") by[k].now++; });
+  const segs = Object.entries(by).map(([name, v]) => ({n: name, ...v, pr: v.r / tot, pc: v.cnt / rows.length})).sort((a, b) => b.pr - a.pr);
+  const maxP = Math.max(...segs.map(s => Math.max(s.pr, s.pc)));
+  const segsWithNow = segs.filter(s => s.now > 0).length;
+  $("#pairsH").textContent = segs.length > 1
+    ? `No segment holds the risk on its own: the biggest, ${segs[0].n}, carries ${pct(segs[0].pr)} of it.`
+    : "Where the £ at risk sits";
+  $("#pairsDek").textContent = `Thick bar: share of £ at risk. Thin bar: share of customers. Call-now customers come from ${segsWithNow} of ${segs.length} segments — which is why the call list ranks each customer by their own £ at risk instead of by segment.`;
+  $("#pairs").innerHTML = segs.map(s => `<div class="pr${s.pr >= s.pc ? "" : " dim"}"><div class="nm">${esc(s.n)}</div><div class="bars"><div class="b" style="width:${s.pr / maxP * 100}%"></div><div class="c" style="width:${s.pc / maxP * 100}%"></div></div><div class="val">${pct(s.pr)} of £<small>${pct(s.pc)} of customers · ${int(s.now)} to call</small></div></div>`).join("");
+}
+
+/* ---------- model ---------- */
+let G = [[0, 0], [1, 1]];
+const gain = x => { for (let i = 1; i < G.length; i++) { if (x <= G[i][0]) { const [a, b] = G[i - 1], [c, d] = G[i]; return b + (d - b) * (x - a) / (c - a); } } return 1; };
+function modelStats() {
+  const d = test.slice().sort((a, b) => b.p - a.p), P = d.filter(r => r.y).length, N = d.length - P;
+  G = [[0, 0]];
+  for (let i = 1; i <= 20; i++) { const top = Math.round(d.length * i / 20); G.push([i / 20, P ? d.slice(0, top).filter(r => r.y).length / P : 0]); }
+  const asc = d.slice().sort((a, b) => a.p - b.p); let rk = 0, i = 0;
+  while (i < asc.length) { let j = i; while (j < asc.length && asc[j].p === asc[i].p) j++; const avg = (i + j + 1) / 2; for (let t = i; t < j; t++) if (asc[t].y) rk += avg; i = j; }
+  const auc = P && N ? (rk - P * (P + 1) / 2) / (P * N) : NaN;
+  const tp = d.filter(r => r.p >= .5 && r.y).length, fp = d.filter(r => r.p >= .5 && !r.y).length;
+  const pr = tp + fp ? tp / (tp + fp) : 0, rc = P ? tp / P : 0, f1 = pr + rc ? 2 * pr * rc / (pr + rc) : 0;
+  const br = d.reduce((a, r) => a + (r.p - r.y) ** 2, 0) / d.length;
+  const cal = []; for (let g = 0; g < 10; g++) { const s = asc.slice(Math.floor(asc.length * g / 10), Math.floor(asc.length * (g + 1) / 10)); if (s.length) cal.push({g: g + 1, n: s.length, pred: s.reduce((a, r) => a + r.p, 0) / s.length, act: s.filter(r => r.y).length / s.length}); }
+  return {n: d.length, P, auc, pr, rc, f1, br, cal, meanP: d.reduce((a, r) => a + r.p, 0) / d.length};
+}
+function drawG(svg) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (W < 10) return;
+  const l = 44, r = 16, t = 16, b = 44, w = W - l - r, h = H - t - b, X = x => l + x * w, Y = y => t + (1 - y) * h;
+  let s = "";
+  for (const v of [0, .25, .5, .75, 1]) s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="13" fill="var(--mute)">${v * 100}%</text><text x="${X(v)}" y="${H - b + 20}" text-anchor="middle" font-size="13" fill="var(--mute)">${v * 100}%</text>`;
+  s += `<text x="${l + w / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="var(--mute)">Share of customers contacted, highest churn chance first</text>`;
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--lo)" stroke-width="2" stroke-dasharray="6 6"/>`;
+  s += `<text x="${X(.62)}" y="${Y(.62) + 28}" font-size="13" fill="var(--mute)" transform="rotate(${-Math.atan(h / w) * 180 / Math.PI} ${X(.62)} ${Y(.62) + 28})">Guessing</text>`;
+  s += `<polyline fill="none" stroke="var(--hi)" stroke-width="3" points="${G.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}"/>`;
+  s += `<text x="${X(.4)}" y="${Y(gain(.46)) - 16}" font-size="13" font-weight="600" fill="var(--ink)">Model</text>`;
+  const g20 = gain(.2);
+  s += `<line x1="${X(.2)}" x2="${X(.2)}" y1="${Y(0)}" y2="${Y(g20)}" stroke="var(--ink)" stroke-dasharray="2 4"/><circle cx="${X(.2)}" cy="${Y(g20)}" r="6" fill="var(--mint)" stroke="var(--ink)" stroke-width="2"/>`;
+  s += `<text x="${X(.2) + 12}" y="${Y(g20) + 22}" font-size="13" font-weight="600" fill="var(--ink)">Top 20% → ${Math.round(g20 * 100)}% of churners</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+}
+const gainsEls = $$(".gains"), ro = new ResizeObserver(es => es.forEach(e => drawG(e.target))); gainsEls.forEach(el => ro.observe(el));
+function renderModel() {
+  const m = modelStats(), g20 = gain(.2);
+  setM("head", `Calling the top 20% by churn chance reaches ${Math.round(g20 * 100)}% of churners — ${(g20 / .2).toFixed(1)}× the 20% that random calling would reach.`);
+  setM("dek", `Checked on ${int(m.n)} customers ${source === "published" ? `active on ${fmtDate(M.test_snapshot)}, scored by a model trained only on earlier data, against what they actually did in the next ${M.window_days} days` : "from your test file"}. The further the line sits above the diagonal, the less you waste on customers who were staying anyway.`);
+  setM("lift", (gain(.1) / .1).toFixed(1) + "×"); setM("auc", isNaN(m.auc) ? "—" : m.auc.toFixed(2)); setM("n", int(m.n));
+  $("#liftT tbody").innerHTML = [.1, .2, .3, .5].map(k => `<tr><td>${k * 100}%</td><td class="r">${(gain(k) * 100).toFixed(0)}%</td><td class="r">${k * 100}%</td><td class="r"><b>${(gain(k) / k).toFixed(1)}×</b></td></tr>`).join("");
+  $("#mP").textContent = m.pr.toFixed(2); $("#mR").textContent = m.rc.toFixed(2); $("#mF").textContent = m.f1.toFixed(2); $("#mB").textContent = m.br.toFixed(3);
+  $("#mNote").textContent = `${int(m.P)} churners among ${int(m.n)} test customers. Mean predicted churn ${pct(m.meanP)} vs actual ${pct(m.P / m.n)}.`;
+  const gap = (m.P / m.n - m.meanP) * 100;
+  $("#calCheck").textContent = `Calibration is checked above: on average the model predicted ${pct(m.meanP)} churn against ${pct(m.P / m.n)} actual` +
+    (Math.abs(gap) >= 2 ? ` (${gap > 0 ? "under" : "over"}-predicting by ${Math.abs(gap).toFixed(1)} points). Use the scores mainly to rank customers; treat £ at risk as ${gap > 0 ? "a slight underestimate" : "a slight overestimate"}.` : ", so the probabilities can be read at face value.");
+  $("#calT tbody").innerHTML = m.cal.map(c => `<tr><td>${c.g === 1 ? "1 (lowest)" : c.g === 10 ? "10 (highest)" : c.g}</td><td class="r">${int(c.n)}</td><td class="r">${pct(c.pred, 0)}</td><td class="r"><b>${pct(c.act, 0)}</b></td></tr>`).join("");
+  gainsEls.forEach(drawG);
+}
+
+/* ---------- calls ---------- */
+const tagH = mv => `<span class="tag${mv === "Call now" ? " now" : ""}">${mv}</span>`;
+const pH = p => `<span class="pbar"><i style="width:${Math.round(p * 100)}%"></i></span>${p.toFixed(2)}`;
+function renderCalls() {
+  const ms = moveStats(), tot = rows.reduce((a, r) => a + r.risk, 0) || 1;
+  const who = (k, extra) => `${int(ms[k].n)} customers · ${gbp(ms[k].r)} at risk (${pct(ms[k].r / tot, 0)})${extra}`;
+  $("#whoNow").textContent = who("Call now", "");
+  $("#whoNudge").textContent = who("Nudge", "");
+  $("#whoLeave").textContent = who("Leave alone", "");
+  $("#callsH").textContent = `Who to call first: ${int(ms["Call now"].n)} customers hold ${gbp(ms["Call now"].r)} at risk.`;
+  $("#prev tbody").innerHTML = rows.slice(0, 5).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.seg)}</td><td>${pH(r.p)}</td><td class="r">${gbp(r.clv)}</td><td class="r"><b>${gbp(r.risk)}</b></td><td>${tagH(r.mv)}</td></tr>`).join("");
+  $("#moreList").textContent = `Open the full call list (${int(rows.length)} customers) →`;
+}
+
+/* ---------- payoff ---------- */
+let cum = [0], cumP = [0];
+function prepPay() {
+  cum = [0]; cumP = [0];
+  rows.forEach(r => { cum.push(cum[cum.length - 1] + r.risk); cumP.push(cumP[cumP.length - 1] + r.p); });
+  const k = $("#k"); k.min = 1; k.max = rows.length; if (+k.value > rows.length || !k.dataset.set) { k.value = Math.min(rows.length, moveStats()["Call now"].n); k.dataset.set = 1; }
+}
+function pay(k, c, s, g) { k = Math.min(k, rows.length); const ret = cum[k] * s * g, cost = k * c; return {reached: cumP[k], kept: cumP[k] * s, ret, cost, net: ret - cost}; }
+function bestK(c, s, g) { let bk = 0, bn = 0; for (let k = 1; k <= rows.length; k++) { const n = cum[k] * s * g - k * c; if (n > bn) { bn = n; bk = k; } } return {k: bk, net: bn}; }
+function renderP() {
+  const k = +$("#k").value, c = +$("#c").value, s = +$("#s").value / 100, g = +$("#g").value / 100, o = pay(k, c, s, g);
+  $("#ko").textContent = int(k); $("#co").textContent = "£" + c; $("#so").textContent = Math.round(s * 100) + "%"; $("#go").textContent = Math.round(g * 100) + "%";
+  $("#heroNet").textContent = sg(pay(moveStats()["Call now"].n, M.cost, M.success, M.margin).net);
+  const m = Math.max(o.ret, o.cost, Math.abs(o.net)) || 1;
+  const rp = [["Campaign cost", o.cost, ""], ["Margin kept", o.ret, "win"], ["Net payoff", o.net, o.net > 0 ? "win" : ""]];
+  $("#flow").innerHTML = `<div class="note">${int(o.reached)} expected churners reached · ${int(o.kept)} kept</div>` + rp.map(r => `<div class="fr ${r[2]}"><div>${r[0]}</div><div class="t"><i style="width:${Math.max(0, r[1]) / m * 100}%"></i></div><div class="val">${sg(r[1])}</div></div>`).join("");
+  $("#verdict").textContent = o.net > 0 ? `Every £1 spent brings back £${(o.ret / o.cost).toFixed(2)} in margin.` : `At these settings the campaign loses ${gbp(-o.net)}.`;
+  const lo = Math.max(.05, s - .1), hi = Math.min(.5, s + .1), b = bestK(c, s, g);
+  $("#range").textContent = `Range: ${sg(pay(k, c, lo, g).net)} if only ${Math.round(lo * 100)}% are kept, ${sg(pay(k, c, hi, g).net)} if ${Math.round(hi * 100)}% are kept. Best size at these settings: ${int(b.k)} customers, ${sg(b.net)} net.`;
+  $("#payH").textContent = o.net > 0 ? `Counting margin, not revenue, calling ${int(k)} customers returns ${sg(o.net)} net.` : `Counting margin, not revenue, calling ${int(k)} customers loses ${gbp(-o.net)}.`;
+}
+$("#c").value = M.cost; $("#s").value = Math.round(M.success * 100); $("#g").value = Math.round(M.margin * 100);
+["#k", "#c", "#s", "#g"].forEach(id => $(id).addEventListener("input", renderP));
+$("#best").addEventListener("click", () => { const b = bestK(+$("#c").value, +$("#s").value / 100, +$("#g").value / 100); $("#k").value = Math.max(1, b.k); renderP(); });
+
+/* ---------- call list view ---------- */
+let key = "risk", dir = -1, filt = "all", q = "", limit = 200;
+function listed() {
+  const ql = q.toLowerCase();
+  return rows.filter(r => (filt === "all" || r.mv === filt) && (!ql || r.id.toLowerCase().includes(ql) || String(r.seg).toLowerCase().includes(ql)))
+    .sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
+}
+function renderT() {
+  const list = listed();
+  $("#tl tbody").innerHTML = list.slice(0, limit).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.seg)}</td><td>${pH(r.p)}</td><td class="r">${gbp(r.clv)}</td><td class="r"><b>${gbp(r.risk)}</b></td><td class="r">${int(r.days)}</td><td>${tagH(r.mv)}</td></tr>`).join("") || `<tr><td colspan="7" class="note">No customers match.</td></tr>`;
+  $$("#tl th button").forEach(b => { const on = b.dataset.k === key; b.dataset.l = b.dataset.l || b.textContent; b.toggleAttribute("aria-sort", on); if (on) b.setAttribute("aria-sort", dir < 0 ? "descending" : "ascending"); b.innerHTML = esc(b.dataset.l) + `<span class="sa" aria-hidden="true">${on ? (dir < 0 ? "↓" : "↑") : "↕"}</span>`; });
+  $("#count").textContent = `Showing ${int(Math.min(limit, list.length))} of ${int(list.length)} customers · ${gbp(list.reduce((a, r) => a + r.risk, 0))} at risk`;
+  $("#showMore").hidden = list.length <= limit;
+  $("#listH").textContent = `Call list: ${int(rows.length)} customers`;
+}
+$$("#tl th button").forEach(b => b.addEventListener("click", () => { if (key === b.dataset.k) dir = -dir; else { key = b.dataset.k; dir = key === "id" || key === "seg" ? 1 : -1; } renderT(); }));
+$$(".seg button").forEach(b => b.addEventListener("click", () => { filt = b.dataset.f; limit = 200; $$(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderT(); }));
+$("#q").addEventListener("input", e => { q = e.target.value.trim(); limit = 200; renderT(); });
+$("#showMore").addEventListener("click", () => { limit += 200; renderT(); });
+const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+const callCSV = list => "customer_id,segment,churn_probability,predicted_clv_12m,value_at_risk,days_since_last_order,move\n" + list.map(r => [r.id, r.seg, r.p.toFixed(4), r.clv.toFixed(2), r.risk.toFixed(2), r.days, r.mv].map(csvCell).join(",")).join("\n");
+$("#copy").addEventListener("click", async () => {
+  const b = $("#copy"); try { await navigator.clipboard.writeText(callCSV(rows)); b.textContent = "Copied"; } catch (e) { b.textContent = "Copy blocked"; } setTimeout(() => b.textContent = "Copy call list", 1600);
+});
+$("#download").addEventListener("click", () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([callCSV(listed())], {type: "text/csv"})); a.download = "linger_call_list.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+/* ---------- loading newer files ---------- */
 function parseCSV(text) {
-  const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
-  const headers = parseCSVLine(lines[0]).map(h => h.trim());
-  return lines.slice(1).filter(l => l.trim().length > 0).map(line => {
-    const cells = parseCSVLine(line);
-    const row = {};
-    headers.forEach((h, i) => {
-      const raw = (cells[i] ?? "").trim();
-      const num = Number(raw);
-      if (raw === "") row[h] = null;
-      else if (raw === "True" || raw === "true") row[h] = true;
-      else if (raw === "False" || raw === "false") row[h] = false;
-      else if (h !== "customer_id" && !isNaN(num)) row[h] = num;
-      else row[h] = raw;
-    });
-    return row;
-  });
+  const lines = text.replace(/^﻿/, "").trim().split(/\r?\n/), split = l => { const a = []; let cur = "", qq = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (qq) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') qq = false; else cur += ch; } else if (ch === '"') qq = true; else if (ch === ",") { a.push(cur); cur = ""; } else cur += ch; } a.push(cur); return a.map(x => x.trim()); };
+  const head = split(lines[0]);
+  return lines.slice(1).filter(l => l.trim()).map(l => { const f = split(l), o = {}; head.forEach((h, i) => o[h] = f[i] ?? ""); return o; });
 }
-
-function escapeHTML(v) {
-  return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-function computeKPIs(riskRows, threshold) {
-  const totalCustomers = riskRows.length;
-  const totalCLV = riskRows.reduce((s, r) => s + (r.predicted_clv_12mo || 0), 0);
-  const atRisk = riskRows.filter(r => r.churn_probability >= threshold);
-  const atRiskCLV = atRisk.reduce((s, r) => s + (r.predicted_clv_12mo || 0), 0);
-  const noClvCount = riskRows.filter(r => r.predicted_clv_12mo === null || r.predicted_clv_12mo === undefined).length;
-  return {
-    totalCustomers, totalCLV,
-    atRiskCount: atRisk.length, atRiskCLV,
-    atRiskPct: totalCLV > 0 ? atRiskCLV / totalCLV : 0,
-    noClvCount,
-  };
-}
-
-function computeGains(testRows, nBins = 10) {
-  const sorted = [...testRows].sort((a, b) => b.churn_probability - a.churn_probability);
-  const totalChurners = sorted.reduce((s, r) => s + r.actual_churned, 0);
-  const n = sorted.length;
-  const binSize = Math.ceil(n / nBins);
-  let cumCustomers = 0, cumChurners = 0;
-  const bins = [];
-  for (let i = 0; i < nBins; i++) {
-    const start = i * binSize;
-    const end = Math.min(start + binSize, n);
-    if (start >= n) break;
-    const slice = sorted.slice(start, end);
-    cumCustomers += slice.length;
-    cumChurners += slice.reduce((s, r) => s + r.actual_churned, 0);
-    bins.push({
-      decile: i + 1,
-      cumCustomersPct: cumCustomers / n,
-      cumChurnersPct: totalChurners > 0 ? cumChurners / totalChurners : 0,
-    });
-  }
-  return { bins, totalChurners, n };
-}
-
-function computeCostBenefit(riskRows, cost, successRate, steps = 40) {
-  const ranked = riskRows
-    .map(r => ({ ...r, ev: r.churn_probability * (r.predicted_clv_12mo || 0) }))
-    .sort((a, b) => b.ev - a.ev);
-  const n = ranked.length;
-  const stepSize = Math.max(1, Math.floor(n / steps));
-  const points = [{ k: 0, net: 0 }];
-  let bestK = 0, bestNet = 0, benefit = 0;
-  // Every k is evaluated for the optimum (same answer as the notebook);
-  // only every stepSize-th point is plotted.
-  for (let k = 1; k <= n; k++) {
-    benefit += ranked[k - 1].ev * successRate;
-    const net = benefit - k * cost;
-    if (net > bestNet) { bestNet = net; bestK = k; }
-    if (k % stepSize === 0 || k === n) points.push({ k, net });
-  }
-  return { points, bestK, bestNet };
-}
-
-function computeSegmentSummary(riskRows) {
-  const groups = {};
-  riskRows.forEach(r => {
-    if (!groups[r.segment]) groups[r.segment] = { count: 0, clv: 0 };
-    groups[r.segment].count += 1;
-    groups[r.segment].clv += (r.predicted_clv_12mo || 0);
-  });
-  return Object.entries(groups)
-    .map(([segment, v]) => ({ segment, count: v.count, clv: v.clv }))
-    .sort((a, b) => b.clv - a.clv);
-}
-
-function formatCurrency(v) {
-  const sign = v < 0 ? "-" : "";
-  v = Math.abs(v);
-  if (v >= 1e6) return sign + "\u00a3" + (v / 1e6).toFixed(1) + "M";
-  if (v >= 1e3) return sign + "\u00a3" + (v / 1e3).toFixed(1) + "K";
-  return sign + "\u00a3" + v.toFixed(0);
-}
-function formatNumber(v) { return v.toLocaleString(); }
-function formatPercent(v) { return (v * 100).toFixed(1) + "%"; }
-
-// ============================================================
-// Dashboard state + rendering
-// ============================================================
-const COLORS = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3"];
-
-let state = {
-  riskData: BUNDLED_RISK_DATA,
-  testData: BUNDLED_TEST_DATA,
-  threshold: 0.5,
-  segmentFilter: "all",
-  retentionCost: 5,
-  retentionSuccessRate: 0.25,
-  sortCol: "expected_value_at_risk",
-  sortDir: "desc",
-};
-
-let charts = {};
-
-function getFilteredRisk() {
-  return state.segmentFilter === "all"
-    ? state.riskData
-    : state.riskData.filter(r => r.segment === state.segmentFilter);
-}
-
-function renderKPIs() {
-  const filtered = getFilteredRisk();
-  const kpi = computeKPIs(filtered, state.threshold);
-  document.getElementById("kpi-total-customers").textContent = formatNumber(kpi.totalCustomers);
-  document.getElementById("kpi-total-customers-sub").textContent =
-    state.segmentFilter === "all" ? "All segments" : state.segmentFilter + " segment only";
-
-  document.getElementById("kpi-total-clv").textContent = formatCurrency(kpi.totalCLV);
-  document.getElementById("kpi-total-clv-sub").textContent =
-    kpi.noClvCount > 0 ? `${formatNumber(kpi.noClvCount)} customers without a CLV estimate excluded` : "Discounted, next 12 months";
-
-  document.getElementById("kpi-at-risk-clv").textContent = formatCurrency(kpi.atRiskCLV);
-  document.getElementById("kpi-at-risk-clv-sub").textContent =
-    `${formatNumber(kpi.atRiskCount)} customers (${formatPercent(kpi.atRiskPct)} of value) at p >= ${state.threshold.toFixed(2)}`;
-
-  const gains = computeGains(state.testData, 10);
-  const topDecileCapture = gains.bins.length > 0 ? gains.bins[0].cumChurnersPct : 0;
-  document.getElementById("kpi-lift").textContent = formatPercent(topDecileCapture);
-}
-
-function renderRevenueRiskChart() {
-  const filtered = getFilteredRisk();
-  const kpi = computeKPIs(filtered, state.threshold);
-  const retained = kpi.totalCLV - kpi.atRiskCLV;
-
-  const ctx = document.getElementById("chart-revenue-risk").getContext("2d");
-  const data = {
-    labels: ["Retained (predicted)", "At risk (predicted)"],
-    datasets: [{ data: [retained, kpi.atRiskCLV], backgroundColor: [COLORS[0] + "CC", COLORS[1] + "CC"], borderColor: "#fff", borderWidth: 2 }],
-  };
-  if (charts.revenueRisk) {
-    charts.revenueRisk.data = data;
-    charts.revenueRisk.update("none");
-  } else {
-    charts.revenueRisk = new Chart(ctx, {
-      type: "doughnut",
-      data,
-      options: {
-        responsive: true, maintainAspectRatio: false, cutout: "60%",
-        plugins: {
-          legend: { position: "right", labels: { usePointStyle: true, padding: 15 } },
-          tooltip: { callbacks: { label: (c) => `${c.label}: ${formatCurrency(c.parsed)}` } },
-        },
-      },
-    });
-  }
-}
-
-function renderSegmentChart() {
-  const segs = computeSegmentSummary(state.riskData);
-  const ctx = document.getElementById("chart-segment").getContext("2d");
-  const data = {
-    labels: segs.map(s => s.segment),
-    datasets: [{ label: "Predicted CLV", data: segs.map(s => s.clv), backgroundColor: COLORS.map(c => c + "CC"), borderRadius: 4 }],
-  };
-  if (charts.segment) {
-    charts.segment.data = data;
-    charts.segment.update("none");
-  } else {
-    charts.segment = new Chart(ctx, {
-      type: "bar",
-      data,
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatCurrency(c.parsed.y) } } },
-        scales: { y: { beginAtZero: true, ticks: { callback: (v) => formatCurrency(v) } } },
-      },
-    });
-  }
-}
-
-function renderGainsChart() {
-  const gains = computeGains(state.testData, 10);
-  const ctx = document.getElementById("chart-gains").getContext("2d");
-  const modelPoints = [{ x: 0, y: 0 }, ...gains.bins.map(b => ({ x: b.cumCustomersPct, y: b.cumChurnersPct }))];
-  const randomPoints = [{ x: 0, y: 0 }, { x: 1, y: 1 }];
-  const data = {
-    datasets: [
-      { label: "Model", data: modelPoints, borderColor: COLORS[0], backgroundColor: COLORS[0] + "20", showLine: true, tension: 0.15, pointRadius: 3 },
-      { label: "Random targeting", data: randomPoints, borderColor: "#999", borderDash: [5, 5], showLine: true, pointRadius: 0 },
-    ],
-  };
-  if (charts.gains) return; // static, doesn't depend on filters — render once
-  charts.gains = new Chart(ctx, {
-    type: "scatter",
-    data,
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { position: "top", labels: { usePointStyle: true } },
-        tooltip: { callbacks: { label: (c) => `${formatPercent(c.parsed.x)} contacted -> ${formatPercent(c.parsed.y)} churners captured` } },
-      },
-      scales: {
-        x: { min: 0, max: 1, title: { display: true, text: "% of customers contacted" }, ticks: { callback: (v) => formatPercent(v) } },
-        y: { min: 0, max: 1, title: { display: true, text: "% of churners captured" }, ticks: { callback: (v) => formatPercent(v) } },
-      },
-    },
-  });
-}
-
-function renderCostBenefitChart() {
-  const filtered = getFilteredRisk();
-  const cb = computeCostBenefit(filtered, state.retentionCost, state.retentionSuccessRate);
-  const ctx = document.getElementById("chart-costbenefit").getContext("2d");
-  const points = cb.points.map(p => ({ x: p.k, y: p.net }));
-  const data = {
-    datasets: [{ label: "Net expected value", data: points, borderColor: COLORS[0], backgroundColor: COLORS[0] + "20", showLine: true, pointRadius: 0, tension: 0.1 }],
-  };
-  if (charts.costBenefit) {
-    charts.costBenefit.data = data;
-    charts.costBenefit.options.plugins.annotationBestK = cb.bestK;
-    charts.costBenefit.update("none");
-  } else {
-    charts.costBenefit = new Chart(ctx, {
-      type: "scatter",
-      data,
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: (c) => `${formatNumber(c.parsed.x)} contacted -> ${formatCurrency(c.parsed.y)} net value` } },
-        },
-        scales: {
-          x: { title: { display: true, text: "Customers contacted" }, ticks: { callback: (v) => formatNumber(v) } },
-          y: { title: { display: true, text: "Net expected value" }, ticks: { callback: (v) => formatCurrency(v) } },
-        },
-      },
-    });
-  }
-  document.getElementById("costbenefit-summary").innerHTML =
-    `Optimal: contact <strong>${formatNumber(cb.bestK)}</strong> customers for a net value of <strong>${formatCurrency(cb.bestNet)}</strong> ` +
-    `(vs. ${formatCurrency(cb.points[0].net)} for contacting no one).`;
-}
-
-function renderActionTable() {
-  const segs = computeSegmentSummary(state.riskData);
-  const actions = {
-    "Champions": "Protect, don't discount — loyalty perks, early access, referrals.",
-    "Loyal": "Nurture toward Champion status — cross-sell, moderate incentives.",
-    "At Risk": "Primary retention-targeting pool — use the targeting list below.",
-    "Lost": "Low-cost win-back only (e.g. one reactivation email).",
-  };
-  const tbody = document.getElementById("action-table-body");
-  tbody.innerHTML = segs.map(s => `
-    <tr>
-      <td><span class="segment-badge segment-${escapeHTML(String(s.segment).replace(/\s/g, "-"))}">${escapeHTML(s.segment)}</span></td>
-      <td>${formatNumber(s.count)}</td>
-      <td>${formatCurrency(s.clv)}</td>
-      <td>${escapeHTML(actions[s.segment] || "")}</td>
-    </tr>
-  `).join("");
-}
-
-function renderTargetingTable() {
-  const filtered = getFilteredRisk();
-  const withEV = filtered.map(r => ({ ...r, expected_value_at_risk: r.churn_probability * (r.predicted_clv_12mo || 0) }));
-
-  const sorted = [...withEV].sort((a, b) => {
-    const av = a[state.sortCol], bv = b[state.sortCol];
-    const cmp = av < bv ? -1 : av > bv ? 1 : 0;
-    return state.sortDir === "asc" ? cmp : -cmp;
-  });
-  const top = sorted.slice(0, 100);
-
-  const columns = [
-    { field: "customer_id", label: "Customer ID" },
-    { field: "segment", label: "Segment" },
-    { field: "churn_probability", label: "Churn Prob.", format: "percent" },
-    { field: "predicted_clv_12mo", label: "Predicted CLV", format: "currency" },
-    { field: "expected_value_at_risk", label: "Expected Value at Risk", format: "currency" },
-  ];
-
-  let html = '<table class="data-table"><thead><tr>';
-  columns.forEach(col => {
-    const arrow = state.sortCol === col.field ? (state.sortDir === "asc" ? " &#9650;" : " &#9660;") : "";
-    html += `<th data-field="${col.field}">${col.label}${arrow}</th>`;
-  });
-  html += "</tr></thead><tbody>";
-  top.forEach(row => {
-    html += "<tr>";
-    columns.forEach(col => {
-      let val = row[col.field];
-      if (col.field === "segment") {
-        val = `<span class="segment-badge segment-${escapeHTML(String(val).replace(/\s/g, "-"))}">${escapeHTML(val)}</span>`;
-      } else if (col.format === "percent") {
-        val = formatPercent(val);
-      } else if (col.format === "currency") {
-        val = formatCurrency(val || 0);
-      } else if (col.field === "customer_id") {
-        val = escapeHTML(val);
-      } else {
-        val = formatNumber(val);
-      }
-      html += `<td>${val}</td>`;
-    });
-    html += "</tr>";
-  });
-  html += "</tbody></table>";
-
-  const container = document.getElementById("targeting-table-container");
-  container.innerHTML = html;
-  container.querySelectorAll("th").forEach(th => {
-    th.addEventListener("click", () => {
-      const field = th.dataset.field;
-      if (state.sortCol === field) {
-        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
-      } else {
-        state.sortCol = field;
-        state.sortDir = "desc";
-      }
-      renderTargetingTable();
-    });
-  });
-}
-
-function populateSegmentFilter() {
-  const select = document.getElementById("filter-segment");
-  const segments = [...new Set(state.riskData.map(r => r.segment))].sort();
-  select.innerHTML = '<option value="all">All Segments</option>' +
-    segments.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
-}
-
-function renderAll() {
-  renderKPIs();
-  renderRevenueRiskChart();
-  renderSegmentChart();
-  renderGainsChart();
-  renderCostBenefitChart();
-  renderActionTable();
-  renderTargetingTable();
-}
-
-// ============================================================
-// Event wiring
-// ============================================================
-document.getElementById("filter-segment").addEventListener("change", (e) => {
-  state.segmentFilter = e.target.value;
-  renderKPIs(); renderRevenueRiskChart(); renderCostBenefitChart(); renderTargetingTable();
+const readFile = (input, cb) => input.addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = ev => cb(parseCSV(ev.target.result), f.name); rd.readAsText(f); });
+readFile($("#upRisk"), (recs, name) => {
+  const need = ["customer_id", "churn_probability", "predicted_clv_12mo", "recency_days"], miss = need.filter(k => !(k in (recs[0] || {})));
+  if (miss.length) { $("#msg").textContent = `Missing column(s): ${miss.join(", ")}.`; return; }
+  const out = recs.map(r => ({id: r.customer_id, seg: r.segment_detail || r.segment || "", p: +r.churn_probability, clv: +r.predicted_clv_12mo, days: +r.recency_days})).filter(r => r.id && isFinite(r.p) && isFinite(r.clv) && isFinite(r.days));
+  if (!out.length) { $("#msg").textContent = "No valid rows found."; return; }
+  rows = out; source = "file"; $("#msg").textContent = `Loaded ${int(out.length)} customers from ${name}.`; showBanner(`Showing scores from ${name} (${int(out.length)} customers).`); renderAll();
 });
-
-document.getElementById("filter-threshold").addEventListener("input", (e) => {
-  state.threshold = parseFloat(e.target.value);
-  document.getElementById("filter-threshold-value").textContent = state.threshold.toFixed(2);
-  renderKPIs(); renderRevenueRiskChart();
+readFile($("#upTest"), (recs, name) => {
+  const d = recs.map(r => ({y: +r.actual_churned, p: +r.churn_probability})).filter(r => (r.y === 0 || r.y === 1) && r.p >= 0 && r.p <= 1);
+  if (d.length < 20 || !d.some(r => r.y) || !d.some(r => !r.y)) { $("#tmsg").textContent = "Need at least 20 valid rows with both churned and non-churned customers (columns actual_churned, churn_probability)."; return; }
+  test = d; source = "file"; $("#tmsg").textContent = `Loaded ${int(d.length)} test customers from ${name}.`; showBanner(`Showing test results from ${name}.`); renderModel();
 });
+function showBanner(t) { $("#bannerText").textContent = t; $("#banner").hidden = false; }
+$("#reset").addEventListener("click", () => { rows = DATA.risk.map(fromRisk); test = DATA.test.map(fromTest); source = "published"; $("#banner").hidden = true; $("#upRisk").value = ""; $("#upTest").value = ""; $("#msg").textContent = ""; $("#tmsg").textContent = ""; renderAll(); });
 
-document.getElementById("cost-slider").addEventListener("input", (e) => {
-  state.retentionCost = parseFloat(e.target.value);
-  document.getElementById("cost-value").textContent = "\u00a3" + state.retentionCost;
-  renderCostBenefitChart();
-});
+/* ---------- static text ---------- */
+$("#defChurn").textContent = `A customer who makes no purchase in the next ${M.window_days} days. ${M.window_days} days covers 90% of the gaps between a customer's purchases, so most customers who are still active would have bought again within it.`;
+$("#defMoves").textContent = `Customers ranked by £ at risk. Call now: the top customers who together hold ${pct(M.call_now_share, 0)} of all £ at risk. Nudge: the next ones, up to ${pct(M.nudge_share, 0)}. Leave alone: the rest.`;
+$("#defLikely").textContent = "Customers whose churn chance is 0.5 or higher. Many of them are worth little, so this is a different, larger group than Call now.";
+$("#defScope").textContent = `Customers who bought in the ${M.active_lookback_days} days before ${fmtDate(M.scoring_date)}. Guest checkouts, duplicate rows, cancelled orders and non-product lines were removed first.`;
+$("#foot").innerHTML = `Linger · Online Retail II, ${fmtDate(M.data_start)} – ${fmtDate(M.data_end)} · generated ${fmtDate(M.generated)} by the retail_analytics pipeline` + (M.repo_url ? ` · <a href="${esc(M.repo_url)}">source on GitHub</a>` : "");
 
-document.getElementById("success-slider").addEventListener("input", (e) => {
-  state.retentionSuccessRate = parseFloat(e.target.value);
-  document.getElementById("success-value").textContent = Math.round(state.retentionSuccessRate * 100) + "%";
-  renderCostBenefitChart();
-});
-
-function handleFileUpload(fileInputId, targetKey, requiredFields) {
-  document.getElementById(fileInputId).addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const rows = parseCSV(evt.target.result);
-        const missing = requiredFields.filter(f => !(f in (rows[0] || {})));
-        if (missing.length > 0) {
-          document.getElementById("upload-status").textContent =
-            `Error: missing column(s) ${missing.join(", ")} in ${file.name}`;
-          return;
-        }
-        state[targetKey] = rows;
-        document.getElementById("data-source-label").textContent = "Custom upload";
-        document.getElementById("upload-status").textContent = `Loaded ${rows.length} rows from ${file.name}`;
-        populateSegmentFilter();
-        state.segmentFilter = "all";
-        document.getElementById("filter-segment").value = "all";
-        // The gains chart is drawn once; destroy it before redrawing with the new test data
-        // (creating a second chart on the same canvas makes Chart.js throw "Canvas is already in use").
-        if (charts.gains) { charts.gains.destroy(); charts.gains = null; }
-        renderAll();
-      } catch (err) {
-        document.getElementById("upload-status").textContent = "Error parsing " + file.name + ": " + err.message;
-      }
-    };
-    reader.readAsText(file);
-  });
-}
-handleFileUpload("upload-risk", "riskData", ["customer_id", "churn_probability", "predicted_clv_12mo", "segment"]);
-handleFileUpload("upload-test", "testData", ["customer_id", "actual_churned", "churn_probability"]);
-
-document.getElementById("reset-data").addEventListener("click", () => {
-  state.riskData = BUNDLED_RISK_DATA;
-  state.testData = BUNDLED_TEST_DATA;
-  state.segmentFilter = "all";
-  document.getElementById("filter-segment").value = "all";
-  document.getElementById("data-source-label").textContent = bundledLabel();
-  document.getElementById("upload-status").textContent = "";
-  if (charts.gains) { charts.gains.destroy(); charts.gains = null; }
-  populateSegmentFilter();
-  renderAll();
-});
-
-// ============================================================
-// Init
-// ============================================================
-function bundledLabel() {
-  return `Bundled snapshot (${formatNumber(BUNDLED_RISK_DATA.length)} customers, scored ${BUNDLED_META.scoring_date})`;
-}
-function renderMeta() {
-  const m = BUNDLED_META;
-  document.getElementById("data-source-label").textContent = bundledLabel();
-  document.getElementById("header-sub").textContent =
-    `Scores as of ${m.scoring_date}. Churn = no purchase in the next ${m.churn_window_days} days; value = predicted 12-month CLV (GBP).`;
-  document.getElementById("gains-sub").textContent =
-    `Out-of-time test: customers active on ${m.test_snapshot}, scored by a model trained only on earlier data ` +
-    `(ROC-AUC ${m.test_roc_auc.toFixed(3)}). Shows churners actually captured vs. random targeting.`;
-  document.getElementById("footer-source").textContent =
-    `Generated by the pipeline on ${m.generated} from customer_risk_scores.csv and test_set_scores.csv (model: ${m.model}, ${m.features}). A point-in-time snapshot, not a live feed.`;
-  document.getElementById("footer-caveat").textContent =
-    `Only customers who bought in the last ${m.active_lookback_days} days are scored. ` +
-    `${formatNumber(m.capped_customers)} customers had a probabilistic CLV estimate above ${m.cap_multiple}x their historical spend ` +
-    `(a known instability of the Gamma-Gamma model for customers with very little history) and were capped at that level. ` +
-    `Campaign figures assume the offer cost and success rate set above.`;
-}
-renderMeta();
-populateSegmentFilter();
+function renderAll() { prep(); renderHero(); renderPairs(); renderCalls(); prepPay(); renderP(); renderModel(); limit = 200; renderT(); }
 renderAll();
+
+/* ---------- views: route on the hash so back button and shared links work ---------- */
+const views = {overview: $("#v-overview"), list: $("#v-list"), model: $("#v-model")}, navA = $$(".links a");
+function route() {
+  const h = location.hash.slice(1), v = h === "call-list" ? "list" : h === "model-check" ? "model" : "overview", was = route.v;
+  Object.entries(views).forEach(([k, el]) => el.hidden = k !== v);
+  navA.forEach(a => { const on = a.dataset.v === (v === "overview" && h === "defs" ? "defs" : v); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  document.title = v === "list" ? "Call list — Linger" : v === "model" ? "Model check — Linger" : "Linger — retention briefing";
+  if (v === "overview") { const el = h && document.getElementById(h); if (el && was && was !== "overview") el.scrollIntoView(); } else window.scrollTo(0, 0);
+  gainsEls.forEach(drawG);
+  route.v = v;
+}
+addEventListener("hashchange", route); route();
+
+/* ---------- theme: follows the device until chosen, then remembered ---------- */
+const root = document.documentElement, tb = $("#theme"), mq = matchMedia("(prefers-color-scheme: dark)");
+const cur = () => root.dataset.theme || (mq.matches ? "dark" : "light");
+const showT = () => { const t = cur(); $("#ti").textContent = t === "dark" ? "☀" : "☾"; $("#tt").textContent = t === "dark" ? "Light" : "Dark"; tb.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme"); };
+try { const saved = localStorage.getItem("linger-theme"); if (saved) root.dataset.theme = saved; } catch (e) {}
+tb.addEventListener("click", () => { const t = cur() === "dark" ? "light" : "dark"; root.dataset.theme = t; try { localStorage.setItem("linger-theme", t); } catch (e) {} showT(); });
+mq.addEventListener("change", showT); showT();
+}
 </script>
 </body>
 </html>
