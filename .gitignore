@@ -4,14 +4,22 @@ data/raw/*
 *.db
 *.sqlite
 *.sqlite3
+data/interim/
+
+# Models (rebuilt by the pipeline)
+models/*
+!models/.gitkeep
 
 # Python
+.venv/
 venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
+build/
 
 # Jupyter
 .jupyter/

@@ -1,0 +1,205 @@
+{
+  "data": {
+    "clean_transactions": 770447,
+    "customers": 5839,
+    "first_date": "2009-12-01",
+    "last_date": "2011-12-09",
+    "scoring_date": "2011-12-10"
+  },
+  "churn": {
+    "window_days": 150,
+    "panel_rows": 59841,
+    "train_snapshots": [
+      "2010-03-01",
+      "2010-04-01",
+      "2010-05-01",
+      "2010-06-01",
+      "2010-07-01",
+      "2010-08-01",
+      "2010-09-01",
+      "2010-10-01",
+      "2010-11-01",
+      "2010-12-01",
+      "2011-01-01",
+      "2011-02-01"
+    ],
+    "test_snapshot": "2011-07-01",
+    "test_rows": 4305,
+    "test_churn_rate": 0.456446,
+    "best_model": "Logistic Regression",
+    "best_features": "RFM",
+    "best_params": {
+      "clf__C": 0.001
+    },
+    "tuned_cv_roc_auc": 0.766159,
+    "test": {
+      "roc_auc": 0.777205802396642,
+      "pr_auc": 0.718991887737765,
+      "brier": 0.19472168870710135
+    },
+    "top_decile_capture": 0.177608,
+    "top_decile_lift": 1.774021,
+    "macro_effect_best_model": {
+      "mean_change": 0.0011,
+      "std_change": 0.00113,
+      "min_change": 0.000103,
+      "max_change": 0.002854,
+      "folds_improved": 5.0,
+      "folds": 5.0
+    },
+    "comparison": [
+      {
+        "model": "Logistic Regression",
+        "features": "RFM",
+        "roc_auc_mean": 0.766,
+        "roc_auc_std": 0.0173,
+        "pr_auc_mean": 0.7384,
+        "pr_auc_std": 0.0694,
+        "brier_mean": 0.2515,
+        "brier_std": 0.0215
+      },
+      {
+        "model": "Logistic Regression",
+        "features": "RFM + behaviour + macro",
+        "roc_auc_mean": 0.763,
+        "roc_auc_std": 0.0177,
+        "pr_auc_mean": 0.733,
+        "pr_auc_std": 0.07,
+        "brier_mean": 0.2313,
+        "brier_std": 0.0251
+      },
+      {
+        "model": "Logistic Regression",
+        "features": "RFM + behaviour",
+        "roc_auc_mean": 0.7619,
+        "roc_auc_std": 0.0188,
+        "pr_auc_mean": 0.7328,
+        "pr_auc_std": 0.0707,
+        "brier_mean": 0.2476,
+        "brier_std": 0.024
+      },
+      {
+        "model": "Random Forest",
+        "features": "RFM + behaviour + macro",
+        "roc_auc_mean": 0.7585,
+        "roc_auc_std": 0.0168,
+        "pr_auc_mean": 0.7289,
+        "pr_auc_std": 0.07,
+        "brier_mean": 0.2398,
+        "brier_std": 0.0226
+      },
+      {
+        "model": "Random Forest",
+        "features": "RFM + behaviour",
+        "roc_auc_mean": 0.7549,
+        "roc_auc_std": 0.0165,
+        "pr_auc_mean": 0.7249,
+        "pr_auc_std": 0.0689,
+        "brier_mean": 0.2414,
+        "brier_std": 0.0236
+      },
+      {
+        "model": "Random Forest",
+        "features": "RFM",
+        "roc_auc_mean": 0.7502,
+        "roc_auc_std": 0.0137,
+        "pr_auc_mean": 0.7207,
+        "pr_auc_std": 0.0657,
+        "brier_mean": 0.2459,
+        "brier_std": 0.0227
+      },
+      {
+        "model": "Gradient Boosting",
+        "features": "RFM + behaviour",
+        "roc_auc_mean": 0.742,
+        "roc_auc_std": 0.0239,
+        "pr_auc_mean": 0.7054,
+        "pr_auc_std": 0.0825,
+        "brier_mean": 0.2632,
+        "brier_std": 0.0243
+      },
+      {
+        "model": "Gradient Boosting",
+        "features": "RFM",
+        "roc_auc_mean": 0.7408,
+        "roc_auc_std": 0.0251,
+        "pr_auc_mean": 0.7028,
+        "pr_auc_std": 0.0784,
+        "brier_mean": 0.2566,
+        "brier_std": 0.0159
+      },
+      {
+        "model": "Gradient Boosting",
+        "features": "RFM + behaviour + macro",
+        "roc_auc_mean": 0.7401,
+        "roc_auc_std": 0.024,
+        "pr_auc_mean": 0.7034,
+        "pr_auc_std": 0.0831,
+        "brier_mean": 0.2574,
+        "brier_std": 0.0189
+      }
+    ]
+  },
+  "clv": {
+    "spend_model": {
+      "mae_gbp": 524.4715912494621,
+      "total_actual_gbp": 3502800.5599999996,
+      "total_predicted_gbp": 2698624.226312186,
+      "spearman": 0.5633487381469131,
+      "top_decile_revenue_share": 0.6024831313833067
+    },
+    "spend_naive_baseline": {
+      "mae_gbp": 548.3154866434378,
+      "total_actual_gbp": 3502800.5599999996,
+      "total_predicted_gbp": 2782574.3833333333,
+      "spearman": 0.5171782418516345,
+      "top_decile_revenue_share": 0.5897271524930897
+    },
+    "bgnbd_holdout": {
+      "holdout_days": 162,
+      "customers": 5007,
+      "actual_purchases": 7104.0,
+      "predicted_purchases": 6803.098582362651,
+      "purchases_mae": 0.959196333356181,
+      "purchases_spearman": 0.6192685011264218,
+      "actual_value_gbp": 3921849.43,
+      "predicted_value_gbp": 3269748.3753079297,
+      "value_spearman": 0.6218991693581208
+    },
+    "fit": {
+      "customers": 5839,
+      "repeat_customers": 4172,
+      "gamma_gamma_corr_frequency_spend": 0.141546,
+      "capped_customers": 0,
+      "bgnbd_params": {
+        "r": 0.671684,
+        "alpha": 64.012969,
+        "a": 0.073795,
+        "b": 1.209721
+      },
+      "gamma_gamma_params": {
+        "p": 3.796608,
+        "q": 0.34188,
+        "v": 3.698432
+      }
+    }
+  },
+  "business": {
+    "scored_customers": 4250,
+    "revenue_at_risk": {
+      "customers": 4250,
+      "at_risk_customers": 1235,
+      "total_value": 7985470.49,
+      "value_at_threshold": 438199.89999999997,
+      "expected_value_at_risk": 1246094.881234
+    },
+    "risk_threshold": 0.5,
+    "campaign": {
+      "cost": 5.0,
+      "success_rate": 0.25,
+      "contacted": 4226,
+      "net_value": 290330.2325,
+      "net_value_if_everyone": 290277.395
+    }
+  }
+}

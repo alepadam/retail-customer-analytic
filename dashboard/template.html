@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Retention &amp; Revenue Risk Dashboard</title>
+<script>/*__CHARTJS__*/</script>
+<style>
+:root {
+  --bg-primary: #f8f9fa;
+  --bg-card: #ffffff;
+  --bg-header: #1a1a2e;
+  --text-primary: #212529;
+  --text-secondary: #6c757d;
+  --text-on-dark: #ffffff;
+  --color-1: #4C72B0;
+  --color-2: #DD8452;
+  --color-3: #55A868;
+  --color-4: #C44E52;
+  --positive: #28a745;
+  --negative: #dc3545;
+  --neutral: #6c757d;
+  --gap: 16px;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+.dashboard-container { max-width: 1400px; margin: 0 auto; padding: var(--gap); }
+.dashboard-header {
+  background: var(--bg-header);
+  color: var(--text-on-dark);
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  margin-bottom: var(--gap);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dashboard-header h1 { font-size: 20px; font-weight: 600; }
+.dashboard-header p { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+.filters { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.filter-group { display: flex; align-items: center; gap: 6px; }
+.filter-group label { font-size: 12px; color: rgba(255,255,255,0.7); white-space: nowrap; }
+.filter-group select {
+  padding: 6px 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+  background: rgba(255,255,255,0.1); color: var(--text-on-dark); font-size: 13px;
+}
+.filter-group select option { background: var(--bg-header); color: var(--text-on-dark); }
+.filter-group input[type="range"] { width: 120px; }
+.filter-value { font-size: 12px; font-weight: 600; min-width: 36px; display: inline-block; }
+
+.data-banner {
+  background: #fff3cd; border: 1px solid #ffe69c; border-radius: var(--radius);
+  padding: 10px 16px; margin-bottom: var(--gap); font-size: 13px; color: #664d03;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.data-banner strong { font-weight: 600; }
+.upload-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.upload-controls label {
+  background: var(--color-1); color: white; padding: 6px 12px; border-radius: 4px;
+  font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.upload-controls input[type="file"] { display: none; }
+.upload-controls button {
+  background: var(--neutral); color: white; padding: 6px 12px; border: none; border-radius: 4px;
+  font-size: 12px; cursor: pointer;
+}
+#upload-status { font-size: 12px; color: var(--text-secondary); }
+
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.kpi-card { background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.kpi-label { font-size: 13px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.kpi-value { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+.kpi-sub { font-size: 13px; color: var(--text-secondary); }
+.kpi-sub.positive { color: var(--positive); }
+.kpi-sub.negative { color: var(--negative); }
+
+.chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.chart-container { background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.chart-container h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+.chart-container .chart-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+.chart-container canvas { max-height: 300px; }
+.chart-controls { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.chart-controls .filter-group label { color: var(--text-secondary); }
+.chart-controls .filter-value { color: var(--text-primary); }
+
+.table-section { background: var(--bg-card); border-radius: var(--radius); padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow-x: auto; margin-bottom: var(--gap); }
+.table-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.table-section .chart-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table thead th {
+  text-align: left; padding: 10px 12px; border-bottom: 2px solid #dee2e6; color: var(--text-secondary);
+  font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+  user-select: none; cursor: pointer;
+}
+.data-table thead th:hover { color: var(--text-primary); background: #f8f9fa; }
+.data-table tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+.data-table tbody tr:hover { background: #f8f9fa; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.segment-badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.segment-Champions { background: #d4edda; color: #155724; }
+.segment-Loyal { background: #cce5ff; color: #004085; }
+.segment-At-Risk { background: #fff3cd; color: #664d03; }
+.segment-Lost { background: #f8d7da; color: #721c24; }
+
+.action-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.action-table th, .action-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
+.action-table th { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; }
+
+.dashboard-footer {
+  text-align: center; font-size: 12px; color: var(--text-secondary); padding: 16px;
+}
+.dashboard-footer .caveat { max-width: 700px; margin: 8px auto 0; line-height: 1.6; }
+
+@media (max-width: 768px) {
+  .dashboard-header { flex-direction: column; align-items: flex-start; }
+  .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  .chart-row { grid-template-columns: 1fr; }
+}
+@media print {
+  body { background: white; }
+  .filters, .upload-controls { display: none; }
+  .chart-container { break-inside: avoid; }
+  .kpi-card { border: 1px solid #dee2e6; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+
+  <header class="dashboard-header">
+    <div>
+      <h1>Customer Retention &amp; Revenue Risk Dashboard</h1>
+      <p id="header-sub">Point-in-time snapshot &mdash; based on churn and CLV predictions from the modeling pipeline</p>
+    </div>
+    <div class="filters">
+      <div class="filter-group">
+        <label for="filter-segment">Segment</label>
+        <select id="filter-segment"></select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-threshold">Churn risk threshold</label>
+        <input type="range" id="filter-threshold" min="0" max="1" step="0.01" value="0.5">
+        <span class="filter-value" id="filter-threshold-value" style="color:white">0.50</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="data-banner" id="data-banner">
+    <span><strong>Data source:</strong> <span id="data-source-label">Bundled snapshot</span></span>
+    <div class="upload-controls">
+      <label>Upload customer_risk_scores.csv<input type="file" id="upload-risk" accept=".csv"></label>
+      <label>Upload test_set_scores.csv<input type="file" id="upload-test" accept=".csv"></label>
+      <button id="reset-data">Reset to bundled data</button>
+      <span id="upload-status"></span>
+    </div>
+  </div>
+
+  <section class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-value" id="kpi-total-customers">&mdash;</div>
+      <div class="kpi-sub" id="kpi-total-customers-sub">&nbsp;</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Predicted 12-Mo Value</div>
+      <div class="kpi-value" id="kpi-total-clv">&mdash;</div>
+      <div class="kpi-sub" id="kpi-total-clv-sub">&nbsp;</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Revenue at Risk</div>
+      <div class="kpi-value" id="kpi-at-risk-clv">&mdash;</div>
+      <div class="kpi-sub" id="kpi-at-risk-clv-sub">&nbsp;</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Model Lift (Top 10% Risk)</div>
+      <div class="kpi-value" id="kpi-lift">&mdash;</div>
+      <div class="kpi-sub" id="kpi-lift-sub">vs. ~10% for random targeting</div>
+    </div>
+  </section>
+
+  <section class="chart-row">
+    <div class="chart-container">
+      <h3>Revenue at Risk</h3>
+      <div class="chart-sub">Predicted 12-month value: retained vs. at-risk customers, at the selected threshold</div>
+      <canvas id="chart-revenue-risk"></canvas>
+    </div>
+    <div class="chart-container">
+      <h3>Predicted Value by Segment</h3>
+      <div class="chart-sub">All customers, regardless of segment filter above</div>
+      <canvas id="chart-segment"></canvas>
+    </div>
+    <div class="chart-container">
+      <h3>Model Validation &mdash; Gains Chart</h3>
+      <div class="chart-sub" id="gains-sub">Out-of-time test data only. Shows churners actually captured vs. random targeting.</div>
+      <canvas id="chart-gains"></canvas>
+    </div>
+    <div class="chart-container">
+      <h3>Retention Campaign &mdash; Net Value Simulation</h3>
+      <div class="chart-sub">Adjust assumptions to see how the recommended contact list size changes</div>
+      <div class="chart-controls">
+        <div class="filter-group">
+          <label for="cost-slider">Cost per contact</label>
+          <input type="range" id="cost-slider" min="0" max="50" step="1" value="5">
+          <span class="filter-value" id="cost-value">&pound;5</span>
+        </div>
+        <div class="filter-group">
+          <label for="success-slider">Offer success rate</label>
+          <input type="range" id="success-slider" min="0" max="1" step="0.05" value="0.25">
+          <span class="filter-value" id="success-value">25%</span>
+        </div>
+      </div>
+      <canvas id="chart-costbenefit"></canvas>
+      <div id="costbenefit-summary" style="font-size:13px; color:var(--text-secondary); margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <section class="table-section">
+    <h3>Segment &rarr; Recommended Action</h3>
+    <table class="action-table">
+      <thead><tr><th>Segment</th><th>Customers</th><th>Predicted Value</th><th>Recommended Action</th></tr></thead>
+      <tbody id="action-table-body"></tbody>
+    </table>
+  </section>
+
+  <section class="table-section">
+    <h3>Top Targeting List</h3>
+    <div class="chart-sub">Ranked by expected value at risk (churn probability &times; predicted CLV) &mdash; respects the segment filter above. Click a column to sort.</div>
+    <div id="targeting-table-container"></div>
+  </section>
+
+  <footer class="dashboard-footer">
+    <div id="footer-source">Generated from customer_risk_scores.csv and test_set_scores.csv &mdash; a point-in-time snapshot, not a live feed.</div>
+    <div class="caveat" id="footer-caveat"></div>
+  </footer>
+
+</div>
+
+<script>
+const BUNDLED_RISK_DATA = /*__RISK_DATA__*/;
+const BUNDLED_TEST_DATA = /*__TEST_DATA__*/;
+const BUNDLED_META = /*__META__*/;
+
+// ============================================================
+// Pure calculation functions (unit-tested against real data before embedding)
+// ============================================================
+function parseCSVLine(line) {
+  // RFC 4180-style: commas inside double quotes are part of the value; "" is a literal quote.
+  const cells = [];
+  let cur = "", inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cur += ch; }
+    } else if (ch === '"') { inQuotes = true; }
+    else if (ch === ",") { cells.push(cur); cur = ""; }
+    else { cur += ch; }
+  }
+  cells.push(cur);
+  return cells;
+}
+
+function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
+  const headers = parseCSVLine(lines[0]).map(h => h.trim());
+  return lines.slice(1).filter(l => l.trim().length > 0).map(line => {
+    const cells = parseCSVLine(line);
+    const row = {};
+    headers.forEach((h, i) => {
+      const raw = (cells[i] ?? "").trim();
+      const num = Number(raw);
+      if (raw === "") row[h] = null;
+      else if (raw === "True" || raw === "true") row[h] = true;
+      else if (raw === "False" || raw === "false") row[h] = false;
+      else if (h !== "customer_id" && !isNaN(num)) row[h] = num;
+      else row[h] = raw;
+    });
+    return row;
+  });
+}
+
+function escapeHTML(v) {
+  return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function computeKPIs(riskRows, threshold) {
+  const totalCustomers = riskRows.length;
+  const totalCLV = riskRows.reduce((s, r) => s + (r.predicted_clv_12mo || 0), 0);
+  const atRisk = riskRows.filter(r => r.churn_probability >= threshold);
+  const atRiskCLV = atRisk.reduce((s, r) => s + (r.predicted_clv_12mo || 0), 0);
+  const noClvCount = riskRows.filter(r => r.predicted_clv_12mo === null || r.predicted_clv_12mo === undefined).length;
+  return {
+    totalCustomers, totalCLV,
+    atRiskCount: atRisk.length, atRiskCLV,
+    atRiskPct: totalCLV > 0 ? atRiskCLV / totalCLV : 0,
+    noClvCount,
+  };
+}
+
+function computeGains(testRows, nBins = 10) {
+  const sorted = [...testRows].sort((a, b) => b.churn_probability - a.churn_probability);
+  const totalChurners = sorted.reduce((s, r) => s + r.actual_churned, 0);
+  const n = sorted.length;
+  const binSize = Math.ceil(n / nBins);
+  let cumCustomers = 0, cumChurners = 0;
+  const bins = [];
+  for (let i = 0; i < nBins; i++) {
+    const start = i * binSize;
+    const end = Math.min(start + binSize, n);
+    if (start >= n) break;
+    const slice = sorted.slice(start, end);
+    cumCustomers += slice.length;
+    cumChurners += slice.reduce((s, r) => s + r.actual_churned, 0);
+    bins.push({
+      decile: i + 1,
+      cumCustomersPct: cumCustomers / n,
+      cumChurnersPct: totalChurners > 0 ? cumChurners / totalChurners : 0,
+    });
+  }
+  return { bins, totalChurners, n };
+}
+
+function computeCostBenefit(riskRows, cost, successRate, steps = 40) {
+  const ranked = riskRows
+    .map(r => ({ ...r, ev: r.churn_probability * (r.predicted_clv_12mo || 0) }))
+    .sort((a, b) => b.ev - a.ev);
+  const n = ranked.length;
+  const stepSize = Math.max(1, Math.floor(n / steps));
+  const points = [{ k: 0, net: 0 }];
+  let bestK = 0, bestNet = 0, benefit = 0;
+  // Every k is evaluated for the optimum (same answer as the notebook);
+  // only every stepSize-th point is plotted.
+  for (let k = 1; k <= n; k++) {
+    benefit += ranked[k - 1].ev * successRate;
+    const net = benefit - k * cost;
+    if (net > bestNet) { bestNet = net; bestK = k; }
+    if (k % stepSize === 0 || k === n) points.push({ k, net });
+  }
+  return { points, bestK, bestNet };
+}
+
+function computeSegmentSummary(riskRows) {
+  const groups = {};
+  riskRows.forEach(r => {
+    if (!groups[r.segment]) groups[r.segment] = { count: 0, clv: 0 };
+    groups[r.segment].count += 1;
+    groups[r.segment].clv += (r.predicted_clv_12mo || 0);
+  });
+  return Object.entries(groups)
+    .map(([segment, v]) => ({ segment, count: v.count, clv: v.clv }))
+    .sort((a, b) => b.clv - a.clv);
+}
+
+function formatCurrency(v) {
+  const sign = v < 0 ? "-" : "";
+  v = Math.abs(v);
+  if (v >= 1e6) return sign + "\u00a3" + (v / 1e6).toFixed(1) + "M";
+  if (v >= 1e3) return sign + "\u00a3" + (v / 1e3).toFixed(1) + "K";
+  return sign + "\u00a3" + v.toFixed(0);
+}
+function formatNumber(v) { return v.toLocaleString(); }
+function formatPercent(v) { return (v * 100).toFixed(1) + "%"; }
+
+// ============================================================
+// Dashboard state + rendering
+// ============================================================
+const COLORS = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3"];
+
+let state = {
+  riskData: BUNDLED_RISK_DATA,
+  testData: BUNDLED_TEST_DATA,
+  threshold: 0.5,
+  segmentFilter: "all",
+  retentionCost: 5,
+  retentionSuccessRate: 0.25,
+  sortCol: "expected_value_at_risk",
+  sortDir: "desc",
+};
+
+let charts = {};
+
+function getFilteredRisk() {
+  return state.segmentFilter === "all"
+    ? state.riskData
+    : state.riskData.filter(r => r.segment === state.segmentFilter);
+}
+
+function renderKPIs() {
+  const filtered = getFilteredRisk();
+  const kpi = computeKPIs(filtered, state.threshold);
+  document.getElementById("kpi-total-customers").textContent = formatNumber(kpi.totalCustomers);
+  document.getElementById("kpi-total-customers-sub").textContent =
+    state.segmentFilter === "all" ? "All segments" : state.segmentFilter + " segment only";
+
+  document.getElementById("kpi-total-clv").textContent = formatCurrency(kpi.totalCLV);
+  document.getElementById("kpi-total-clv-sub").textContent =
+    kpi.noClvCount > 0 ? `${formatNumber(kpi.noClvCount)} customers without a CLV estimate excluded` : "Discounted, next 12 months";
+
+  document.getElementById("kpi-at-risk-clv").textContent = formatCurrency(kpi.atRiskCLV);
+  document.getElementById("kpi-at-risk-clv-sub").textContent =
+    `${formatNumber(kpi.atRiskCount)} customers (${formatPercent(kpi.atRiskPct)} of value) at p >= ${state.threshold.toFixed(2)}`;
+
+  const gains = computeGains(state.testData, 10);
+  const topDecileCapture = gains.bins.length > 0 ? gains.bins[0].cumChurnersPct : 0;
+  document.getElementById("kpi-lift").textContent = formatPercent(topDecileCapture);
+}
+
+function renderRevenueRiskChart() {
+  const filtered = getFilteredRisk();
+  const kpi = computeKPIs(filtered, state.threshold);
+  const retained = kpi.totalCLV - kpi.atRiskCLV;
+
+  const ctx = document.getElementById("chart-revenue-risk").getContext("2d");
+  const data = {
+    labels: ["Retained (predicted)", "At risk (predicted)"],
+    datasets: [{ data: [retained, kpi.atRiskCLV], backgroundColor: [COLORS[0] + "CC", COLORS[1] + "CC"], borderColor: "#fff", borderWidth: 2 }],
+  };
+  if (charts.revenueRisk) {
+    charts.revenueRisk.data = data;
+    charts.revenueRisk.update("none");
+  } else {
+    charts.revenueRisk = new Chart(ctx, {
+      type: "doughnut",
+      data,
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: "60%",
+        plugins: {
+          legend: { position: "right", labels: { usePointStyle: true, padding: 15 } },
+          tooltip: { callbacks: { label: (c) => `${c.label}: ${formatCurrency(c.parsed)}` } },
+        },
+      },
+    });
+  }
+}
+
+function renderSegmentChart() {
+  const segs = computeSegmentSummary(state.riskData);
+  const ctx = document.getElementById("chart-segment").getContext("2d");
+  const data = {
+    labels: segs.map(s => s.segment),
+    datasets: [{ label: "Predicted CLV", data: segs.map(s => s.clv), backgroundColor: COLORS.map(c => c + "CC"), borderRadius: 4 }],
+  };
+  if (charts.segment) {
+    charts.segment.data = data;
+    charts.segment.update("none");
+  } else {
+    charts.segment = new Chart(ctx, {
+      type: "bar",
+      data,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatCurrency(c.parsed.y) } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: (v) => formatCurrency(v) } } },
+      },
+    });
+  }
+}
+
+function renderGainsChart() {
+  const gains = computeGains(state.testData, 10);
+  const ctx = document.getElementById("chart-gains").getContext("2d");
+  const modelPoints = [{ x: 0, y: 0 }, ...gains.bins.map(b => ({ x: b.cumCustomersPct, y: b.cumChurnersPct }))];
+  const randomPoints = [{ x: 0, y: 0 }, { x: 1, y: 1 }];
+  const data = {
+    datasets: [
+      { label: "Model", data: modelPoints, borderColor: COLORS[0], backgroundColor: COLORS[0] + "20", showLine: true, tension: 0.15, pointRadius: 3 },
+      { label: "Random targeting", data: randomPoints, borderColor: "#999", borderDash: [5, 5], showLine: true, pointRadius: 0 },
+    ],
+  };
+  if (charts.gains) return; // static, doesn't depend on filters — render once
+  charts.gains = new Chart(ctx, {
+    type: "scatter",
+    data,
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "top", labels: { usePointStyle: true } },
+        tooltip: { callbacks: { label: (c) => `${formatPercent(c.parsed.x)} contacted -> ${formatPercent(c.parsed.y)} churners captured` } },
+      },
+      scales: {
+        x: { min: 0, max: 1, title: { display: true, text: "% of customers contacted" }, ticks: { callback: (v) => formatPercent(v) } },
+        y: { min: 0, max: 1, title: { display: true, text: "% of churners captured" }, ticks: { callback: (v) => formatPercent(v) } },
+      },
+    },
+  });
+}
+
+function renderCostBenefitChart() {
+  const filtered = getFilteredRisk();
+  const cb = computeCostBenefit(filtered, state.retentionCost, state.retentionSuccessRate);
+  const ctx = document.getElementById("chart-costbenefit").getContext("2d");
+  const points = cb.points.map(p => ({ x: p.k, y: p.net }));
+  const data = {
+    datasets: [{ label: "Net expected value", data: points, borderColor: COLORS[0], backgroundColor: COLORS[0] + "20", showLine: true, pointRadius: 0, tension: 0.1 }],
+  };
+  if (charts.costBenefit) {
+    charts.costBenefit.data = data;
+    charts.costBenefit.options.plugins.annotationBestK = cb.bestK;
+    charts.costBenefit.update("none");
+  } else {
+    charts.costBenefit = new Chart(ctx, {
+      type: "scatter",
+      data,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => `${formatNumber(c.parsed.x)} contacted -> ${formatCurrency(c.parsed.y)} net value` } },
+        },
+        scales: {
+          x: { title: { display: true, text: "Customers contacted" }, ticks: { callback: (v) => formatNumber(v) } },
+          y: { title: { display: true, text: "Net expected value" }, ticks: { callback: (v) => formatCurrency(v) } },
+        },
+      },
+    });
+  }
+  document.getElementById("costbenefit-summary").innerHTML =
+    `Optimal: contact <strong>${formatNumber(cb.bestK)}</strong> customers for a net value of <strong>${formatCurrency(cb.bestNet)}</strong> ` +
+    `(vs. ${formatCurrency(cb.points[0].net)} for contacting no one).`;
+}
+
+function renderActionTable() {
+  const segs = computeSegmentSummary(state.riskData);
+  const actions = {
+    "Champions": "Protect, don't discount — loyalty perks, early access, referrals.",
+    "Loyal": "Nurture toward Champion status — cross-sell, moderate incentives.",
+    "At Risk": "Primary retention-targeting pool — use the targeting list below.",
+    "Lost": "Low-cost win-back only (e.g. one reactivation email).",
+  };
+  const tbody = document.getElementById("action-table-body");
+  tbody.innerHTML = segs.map(s => `
+    <tr>
+      <td><span class="segment-badge segment-${escapeHTML(String(s.segment).replace(/\s/g, "-"))}">${escapeHTML(s.segment)}</span></td>
+      <td>${formatNumber(s.count)}</td>
+      <td>${formatCurrency(s.clv)}</td>
+      <td>${escapeHTML(actions[s.segment] || "")}</td>
+    </tr>
+  `).join("");
+}
+
+function renderTargetingTable() {
+  const filtered = getFilteredRisk();
+  const withEV = filtered.map(r => ({ ...r, expected_value_at_risk: r.churn_probability * (r.predicted_clv_12mo || 0) }));
+
+  const sorted = [...withEV].sort((a, b) => {
+    const av = a[state.sortCol], bv = b[state.sortCol];
+    const cmp = av < bv ? -1 : av > bv ? 1 : 0;
+    return state.sortDir === "asc" ? cmp : -cmp;
+  });
+  const top = sorted.slice(0, 100);
+
+  const columns = [
+    { field: "customer_id", label: "Customer ID" },
+    { field: "segment", label: "Segment" },
+    { field: "churn_probability", label: "Churn Prob.", format: "percent" },
+    { field: "predicted_clv_12mo", label: "Predicted CLV", format: "currency" },
+    { field: "expected_value_at_risk", label: "Expected Value at Risk", format: "currency" },
+  ];
+
+  let html = '<table class="data-table"><thead><tr>';
+  columns.forEach(col => {
+    const arrow = state.sortCol === col.field ? (state.sortDir === "asc" ? " &#9650;" : " &#9660;") : "";
+    html += `<th data-field="${col.field}">${col.label}${arrow}</th>`;
+  });
+  html += "</tr></thead><tbody>";
+  top.forEach(row => {
+    html += "<tr>";
+    columns.forEach(col => {
+      let val = row[col.field];
+      if (col.field === "segment") {
+        val = `<span class="segment-badge segment-${escapeHTML(String(val).replace(/\s/g, "-"))}">${escapeHTML(val)}</span>`;
+      } else if (col.format === "percent") {
+        val = formatPercent(val);
+      } else if (col.format === "currency") {
+        val = formatCurrency(val || 0);
+      } else if (col.field === "customer_id") {
+        val = escapeHTML(val);
+      } else {
+        val = formatNumber(val);
+      }
+      html += `<td>${val}</td>`;
+    });
+    html += "</tr>";
+  });
+  html += "</tbody></table>";
+
+  const container = document.getElementById("targeting-table-container");
+  container.innerHTML = html;
+  container.querySelectorAll("th").forEach(th => {
+    th.addEventListener("click", () => {
+      const field = th.dataset.field;
+      if (state.sortCol === field) {
+        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      } else {
+        state.sortCol = field;
+        state.sortDir = "desc";
+      }
+      renderTargetingTable();
+    });
+  });
+}
+
+function populateSegmentFilter() {
+  const select = document.getElementById("filter-segment");
+  const segments = [...new Set(state.riskData.map(r => r.segment))].sort();
+  select.innerHTML = '<option value="all">All Segments</option>' +
+    segments.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
+}
+
+function renderAll() {
+  renderKPIs();
+  renderRevenueRiskChart();
+  renderSegmentChart();
+  renderGainsChart();
+  renderCostBenefitChart();
+  renderActionTable();
+  renderTargetingTable();
+}
+
+// ============================================================
+// Event wiring
+// ============================================================
+document.getElementById("filter-segment").addEventListener("change", (e) => {
+  state.segmentFilter = e.target.value;
+  renderKPIs(); renderRevenueRiskChart(); renderCostBenefitChart(); renderTargetingTable();
+});
+
+document.getElementById("filter-threshold").addEventListener("input", (e) => {
+  state.threshold = parseFloat(e.target.value);
+  document.getElementById("filter-threshold-value").textContent = state.threshold.toFixed(2);
+  renderKPIs(); renderRevenueRiskChart();
+});
+
+document.getElementById("cost-slider").addEventListener("input", (e) => {
+  state.retentionCost = parseFloat(e.target.value);
+  document.getElementById("cost-value").textContent = "\u00a3" + state.retentionCost;
+  renderCostBenefitChart();
+});
+
+document.getElementById("success-slider").addEventListener("input", (e) => {
+  state.retentionSuccessRate = parseFloat(e.target.value);
+  document.getElementById("success-value").textContent = Math.round(state.retentionSuccessRate * 100) + "%";
+  renderCostBenefitChart();
+});
+
+function handleFileUpload(fileInputId, targetKey, requiredFields) {
+  document.getElementById(fileInputId).addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const rows = parseCSV(evt.target.result);
+        const missing = requiredFields.filter(f => !(f in (rows[0] || {})));
+        if (missing.length > 0) {
+          document.getElementById("upload-status").textContent =
+            `Error: missing column(s) ${missing.join(", ")} in ${file.name}`;
+          return;
+        }
+        state[targetKey] = rows;
+        document.getElementById("data-source-label").textContent = "Custom upload";
+        document.getElementById("upload-status").textContent = `Loaded ${rows.length} rows from ${file.name}`;
+        populateSegmentFilter();
+        state.segmentFilter = "all";
+        document.getElementById("filter-segment").value = "all";
+        // The gains chart is drawn once; destroy it before redrawing with the new test data
+        // (creating a second chart on the same canvas makes Chart.js throw "Canvas is already in use").
+        if (charts.gains) { charts.gains.destroy(); charts.gains = null; }
+        renderAll();
+      } catch (err) {
+        document.getElementById("upload-status").textContent = "Error parsing " + file.name + ": " + err.message;
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+handleFileUpload("upload-risk", "riskData", ["customer_id", "churn_probability", "predicted_clv_12mo", "segment"]);
+handleFileUpload("upload-test", "testData", ["customer_id", "actual_churned", "churn_probability"]);
+
+document.getElementById("reset-data").addEventListener("click", () => {
+  state.riskData = BUNDLED_RISK_DATA;
+  state.testData = BUNDLED_TEST_DATA;
+  state.segmentFilter = "all";
+  document.getElementById("filter-segment").value = "all";
+  document.getElementById("data-source-label").textContent = bundledLabel();
+  document.getElementById("upload-status").textContent = "";
+  if (charts.gains) { charts.gains.destroy(); charts.gains = null; }
+  populateSegmentFilter();
+  renderAll();
+});
+
+// ============================================================
+// Init
+// ============================================================
+function bundledLabel() {
+  return `Bundled snapshot (${formatNumber(BUNDLED_RISK_DATA.length)} customers, scored ${BUNDLED_META.scoring_date})`;
+}
+function renderMeta() {
+  const m = BUNDLED_META;
+  document.getElementById("data-source-label").textContent = bundledLabel();
+  document.getElementById("header-sub").textContent =
+    `Scores as of ${m.scoring_date}. Churn = no purchase in the next ${m.churn_window_days} days; value = predicted 12-month CLV (GBP).`;
+  document.getElementById("gains-sub").textContent =
+    `Out-of-time test: customers active on ${m.test_snapshot}, scored by a model trained only on earlier data ` +
+    `(ROC-AUC ${m.test_roc_auc.toFixed(3)}). Shows churners actually captured vs. random targeting.`;
+  document.getElementById("footer-source").textContent =
+    `Generated by the pipeline on ${m.generated} from customer_risk_scores.csv and test_set_scores.csv (model: ${m.model}, ${m.features}). A point-in-time snapshot, not a live feed.`;
+  document.getElementById("footer-caveat").textContent =
+    `Only customers who bought in the last ${m.active_lookback_days} days are scored. ` +
+    `${formatNumber(m.capped_customers)} customers had a probabilistic CLV estimate above ${m.cap_multiple}x their historical spend ` +
+    `(a known instability of the Gamma-Gamma model for customers with very little history) and were capped at that level. ` +
+    `Campaign figures assume the offer cost and success rate set above.`;
+}
+renderMeta();
+populateSegmentFilter();
+renderAll();
+</script>
+</body>
+</html>

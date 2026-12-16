@@ -1,0 +1,51 @@
+# Project settings — every notebook and the pipeline read these, so a change
+# here applies everywhere. Paths are relative to the project root.
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  database: data/retail.db
+  models_dir: models
+  reports_dir: reports
+  sql_dir: sql
+  dashboard: dashboard/customer_retention_dashboard.html
+  dashboard_template: dashboard/template.html
+  chartjs: dashboard/vendor/chart.umd.min.js
+
+raw_files:
+  online_retail: online_retail_II.xlsx
+  cpi: uk_cpi.csv
+  fx: gbp_usd.csv
+
+churn:
+  # Days without a purchase after a snapshot date that count as churn.
+  # Set from the inter-purchase gap analysis in 02_eda_stats.ipynb:
+  # 90% of repeat purchases happen within 148 days, rounded up to 150.
+  window_days: 150
+  # Customers whose last purchase is older than this at a snapshot date are
+  # treated as already lapsed and are not scored (predicting their churn is trivial).
+  active_lookback_days: 365
+  # Minimum history (days of data before the first snapshot).
+  min_history_days: 90
+  # Snapshots on the first day of each month.
+  snapshot_freq: MS
+  # Number of most recent training snapshots used as validation folds in time-ordered CV.
+  cv_folds: 5
+  random_state: 42
+  search_iterations: 12
+
+clv:
+  horizon_months: 12
+  monthly_discount_rate: 0.01
+  bgnbd_penalizer: 0.001
+  gamma_gamma_penalizer: 0.01
+  # Predictions above this multiple of a customer's historical spend are capped
+  # (the Gamma-Gamma model is unstable for customers with very little history).
+  cap_multiple_of_history: 20
+
+business:
+  retention_cost_per_customer: 5.0     # GBP, e.g. a discount code or outreach email
+  retention_success_rate: 0.25          # share of contacted would-be churners actually kept
+  risk_threshold: 0.5                   # used for the "revenue at risk" headline only
+  sensitivity_costs: [1, 5, 10, 20]
+  sensitivity_success_rates: [0.10, 0.25, 0.40]
